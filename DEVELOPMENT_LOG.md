@@ -13,3 +13,6 @@ apps/frontend에 React·TypeScript, 로컬 CSS 변수, ECharts 기반의 홈, �
 
 ## 데이터 도구와 검증 확장
 편집기에서 유형을 지정하고 Shift 범위 통계와 두 열의 사칙연산을 사용할 수 있다. 분석 설정 변경 경고, 이전 열이 사라진 이력 복원, 전문가 코드 보기와 목표 사용률 초과 표본을 추가했다. 앱·엔진·tests/unit 및 tests/statistical을 갱신했다. R의 iris 자료에 대한 공식 aov 결과와 두 엔진을 대조했다. 20건 통과, Chromium의 12개 화면 조합과 한글 파일 전체 경로 재검증 통과. 첫 버전에서는 다중공선성 대상인 다중회귀와 예측 모델을 제공하지 않는다.
+
+## Windows 실행 준비와 측정
+scripts/Setup.ps1, Runtime.ps1, Start.ps1, Stop.ps1과 run.py를 추가·변경했다. Microsoft PowerShell 7.6.9의 구문 분석으로 .ps1 파일 5개를 검사하고 Ubuntu 루프백 서버를 Stop.ps1로 정상 종료했다. requirements-win.lock에 CPython 3.12 x64 Windows wheel 23개의 SHA-256을 기록하고 pip의 오프라인 해시·의존성 확인을 통과했다. 운영체제별 의존성 버전이 다르므로 Windows 실검증이 필요하다. scripts/benchmark.py, dependencies.py와 docs에서 측정 범위와 공개 메타데이터를 기록했다.
