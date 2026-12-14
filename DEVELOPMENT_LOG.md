@@ -7,3 +7,6 @@ apps/backend/data.py, analysis.py, engines와 tests/statistical에 입력 검증
 
 ## 저장과 로컬 API
 apps/backend/main.py와 store.py, run.py에 프로젝트, 불변 버전, 이력 재실행, 내보내기와 접근 제어를 구현했다. tests/integration 및 tests/security에서 본문이 없는 DELETE에 413이 발생해 본문 길이 검사를 POST로 한정했다. 재실행에서 삭제를 포함한 복구·재분석 경로를 확인했다. packages/schemas에 OpenAPI 계약을 기록했다.
+
+## 워크스페이스 연결
+apps/frontend에 React·TypeScript, 로컬 CSS 변수, ECharts 기반의 홈, 프로젝트, 가져오기, 편집·진단, 목적별 분석, 이력과 다운로드를 연결했다. tests/e2e/browser.py에서 새 프로젝트 생성 직후 이전 파일 입력을 선택하는 경합을 발견해 새 화면을 기다리도록 수정했다. 1280×720, 1920×1080, 2560×1440의 한국어·영어와 라이트·다크 조합 12개를 Chromium으로 검증했다. CP949 CSV와 XLSX에 셀 편집, 평균 대체, R 요약, 서버 재시작, 재조회, XLSX 다운로드 값 확인을 수행했다. 네트워크 차트와 편집기·결과 화면을 시각 검토했다. 테스트 파일은 Linux에서 생성했다.

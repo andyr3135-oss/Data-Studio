@@ -1,0 +1,217 @@
+export type T = (ko: string, en: string) => string;
+export type Project = {
+  id: number;
+  name: string;
+  description: string;
+  head: number;
+  updated: string;
+};
+export type Column = {
+  name: string;
+  kind: string;
+  unique: number;
+  bad: number;
+  outliers: number;
+  missing: number;
+  mean: number | null;
+};
+export type Quality = {
+  columns: Column[];
+  count: number;
+  missing: number;
+  duplicates: number;
+};
+export type Settings = {
+  encoding: string;
+  sep: string;
+  header: string;
+  sheet: string;
+};
+export type Preview = {
+  cols: string[];
+  rows: string[][];
+  quality: Quality;
+  settings: Settings & { sheets: string[]; short: number };
+};
+export type Spec = {
+  method: string;
+  engine: string;
+  x: number;
+  y: number;
+  mu: number;
+  limit: number;
+  target: number;
+  unit: string;
+  time: number;
+};
+export type Result = {
+  id: number;
+  created?: string;
+  revision: number;
+  result: {
+    engine: string;
+    version: string;
+    library: string;
+    spec: Spec;
+    variables: string[];
+    points: [string | number, number][];
+    counts: [string, number][];
+    metrics: Record<string, number | null>;
+    issues: string[];
+    n: number;
+    excluded: number;
+  };
+};
+export type Workspace = Project & {
+  cols: string[];
+  rows: [number, string[]][];
+  quality: Quality;
+  total: number;
+  page: number;
+  canRedo: boolean;
+  parent: number;
+  steps: {
+    id: number;
+    parent: number;
+    op: { kind: string; file?: string; col?: number };
+  }[];
+  history: Result[];
+};
+export type Query = { page: number; q: string; sort: number; desc: boolean };
+export const clean: Query = { page: 0, q: "", sort: -1, desc: false };
+export async function api(path: string, body?: unknown, method?: string) {
+  const res = await fetch("/api/" + path, {
+    method: method ?? (body ? "POST" : "GET"),
+    headers: {
+      "X-Studio": "1",
+      ...(body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
+    },
+    body: body instanceof FormData ? body : JSON.stringify(body),
+  });
+  if (!res.ok)
+    throw new Error((await res.json().catch(() => ({}))).error || "server");
+  return path.includes("/export?") ? res.blob() : res.json();
+}
+export function save(blob: Blob, name: string) {
+  const el = document.createElement("a");
+  el.href = URL.createObjectURL(blob);
+  el.download = name;
+  el.click();
+  setTimeout(() => URL.revokeObjectURL(el.href), 10000);
+}
+export function num(n: number | null | undefined) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  if (Math.abs(n) > 0 && Math.abs(n) < 0.0001) return n.toExponential(3);
+  return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+}
+export const kinds = (t: T): Record<string, string> => ({
+  number: t("숫자", "Number"),
+  date: t("날짜", "Date"),
+  category: t("범주", "Category"),
+  text: t("문자", "Text"),
+});
+export const ops = (t: T): Record<string, string> => ({
+  append: t("행 이어 붙이기", "Append"),
+  replace: t("값 바꾸기", "Replace"),
+  edit: t("셀 편집", "Edit cell"),
+  paste: t("붙여넣기", "Paste"),
+  addRow: t("행 추가", "Add row"),
+  dropRow: t("행 삭제", "Delete row"),
+  rename: t("열 이름 변경", "Rename column"),
+  addCol: t("열 추가", "Add column"),
+  dropCol: t("열 삭제", "Delete column"),
+  dedup: t("중복 행 제거", "Remove duplicate rows"),
+  remove: t("빈 셀이 있는 행 제거", "Drop missing rows"),
+  mean: t("평균으로 채우기", "Fill with mean"),
+  median: t("중앙값으로 채우기", "Fill with median"),
+  mode: t("최빈값으로 채우기", "Fill with mode"),
+  scale: t("표준화", "Standardize"),
+  normalize: t("0~1 정규화", "Min-max scale"),
+  log: t("자연로그 변환", "Natural logarithm"),
+});
+export const methods = (t: T): Record<string, string> => ({
+  summary: t("전체 특징 파악 · 기술통계", "Explore a variable · Summary"),
+  capacity: t("회선 용량 점검 · 트래픽", "Plan bandwidth · Traffic"),
+  correlation: t(
+    "두 변수의 관계 · 피어슨 상관",
+    "Measure association · Pearson",
+  ),
+  regression: t("변화량 추정 · 단순 선형회귀", "Estimate a trend · Regression"),
+  onesample: t(
+    "기준값과 비교 · 일표본 t 검정",
+    "Compare to a target · One-sample t",
+  ),
+  paired: t("전후 비교 · 대응표본 t 검정", "Compare paired values · Paired t"),
+  welch: t("두 집단 비교 · Welch t 검정", "Compare two groups · Welch t"),
+  anova: t("여러 집단 비교 · 일원분산분석", "Compare groups · One-way ANOVA"),
+});
+export const errors = (t: T): Record<string, string> => ({
+  size: t(
+    "파일은 6 MiB, 5만 행, 128열, 25만 셀 이내로 준비하세요.",
+    "Limit: 6 MiB, 50,000 rows, 128 columns and 250,000 cells.",
+  ),
+  unsafe: t(
+    "외부 연결 또는 지원하지 않는 문서 요소를 발견했습니다.",
+    "External links or unsafe document elements detected.",
+  ),
+  formula: t(
+    "수식이 있습니다. Excel에서 값만 붙여넣은 사본을 사용하세요.",
+    "Formulas detected. Save a values-only copy.",
+  ),
+  format: t(
+    "CSV, TSV, TXT, XLSX 또는 JSON 파일을 확인하세요.",
+    "Check the CSV, TSV, TXT, XLSX or JSON document.",
+  ),
+  encoding: t("문자 인코딩을 변경하세요.", "Choose another encoding."),
+  header: t(
+    "열 이름은 비어 있거나 중복될 수 없습니다. 첫 행 설정을 확인하세요.",
+    "Empty or duplicate names. Check the header option.",
+  ),
+  width: t(
+    "열 수와 이름 또는 붙여넣을 범위를 확인하세요.",
+    "Check column names, widths or paste bounds.",
+  ),
+  sample: t(
+    "유효한 표본이 부족합니다. 더 많은 행을 선택하세요.",
+    "Too few valid observations.",
+  ),
+  groups: t(
+    "그룹별로 2건 이상 필요합니다. Welch는 두 그룹, ANOVA는 2~25개입니다.",
+    "Use at least two observations per group. Welch needs two groups, ANOVA needs 2–25.",
+  ),
+  constant: t(
+    "관측값의 변동이 없어 계산할 수 없습니다.",
+    "Insufficient variation.",
+  ),
+  numeric: t(
+    "숫자 열의 잘못된 값을 수정하세요.",
+    "Correct invalid numeric values.",
+  ),
+  positive: t(
+    "음수 트래픽 또는 0 이하의 로그 입력은 사용할 수 없습니다.",
+    "Traffic must be non-negative. Log inputs must be positive.",
+  ),
+  columns: t(
+    "서로 다른 유효한 열을 선택하세요.",
+    "Select distinct valid columns.",
+  ),
+  stale: t(
+    "다른 작업에서 변경됐습니다. 다시 열어주세요.",
+    "Project changed. Reopen it.",
+  ),
+  engine: t(
+    "계산에 실패했습니다. 입력과 Rscript·jsonlite 설치를 확인하세요.",
+    "Calculation failed. Check inputs and Rscript/jsonlite.",
+  ),
+  cancelled: t("분석을 취소했습니다.", "Analysis cancelled."),
+  busy: t("다른 분석이 진행 중입니다.", "Another analysis is running."),
+  timeout: t("20초 제한을 초과했습니다.", "20 second deadline exceeded."),
+  session: t("실행기로 열어 연결하세요.", "Open via the launcher to connect."),
+  empty: t("값을 포함한 표가 필요합니다.", "The dataset is empty."),
+  server: t(
+    "작업을 완료하지 못했습니다. 서버와 입력을 확인하세요.",
+    "Check the local server and your input.",
+  ),
+});

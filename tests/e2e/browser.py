@@ -1,0 +1,130 @@
+"""Use a real loopback server, temporary DB, and generated test fixtures."""
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+import threading
+import secrets
+import socket
+import sys
+import uvicorn
+from playwright.sync_api import sync_playwright,expect
+from apps.backend.main import create,ROOT
+from apps.backend.data import export
+import io
+from openpyxl import load_workbook
+
+OUT=ROOT/'artifacts/screens'
+OUT.mkdir(exist_ok=True,parents=True)
+
+@contextmanager
+def server(folder):
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0))
+        port=sock.getsockname()[1]
+        key=secrets.token_urlsafe(28)
+        app=create(folder,port,key)
+        instance=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,log_level='error',access_log=False))
+        thread=threading.Thread(target=instance.run,kwargs={'sockets':[sock]},daemon=True)
+        thread.start()
+        for i in range(120):
+            if instance.started:break
+            time.sleep(.05)
+        assert instance.started
+        try:yield f'http://127.0.0.1:{port}/#access={key}'
+        finally:
+            instance.should_exit=True
+            thread.join(5)
+
+
+def snap(p,name):
+    p.wait_for_timeout(220)
+    p.screenshot(path=OUT/(name+'.png'))
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),name
+
+
+def button(p,name):
+    return p.get_by_role('button',name=name,exact=True).first
+
+
+def main():
+    with TemporaryDirectory() as folder,sync_playwright() as pw:
+        b=pw.chromium.launch()
+        p=b.new_page(viewport={'width':1280,'height':720},accept_downloads=True)
+        p.set_default_timeout(4500)
+        errors=[]
+        p.on("pageerror",lambda e:errors.append(str(e)))
+        p.on("console",lambda m:print(m.text[:160]) if m.type=='error' else None)
+        p.on('dialog',lambda d:d.accept())
+        p.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1:') else r.abort())
+        try:
+            with server(folder) as url:
+                p.goto(url)
+                expect(p.locator('.drop')).to_be_visible()
+                snap(p,'home')
+                for i,ext in enumerate(['csv','xlsx']):
+                    if i:button(p,'홈').click()
+                    button(p,'새 프로젝트').first.click()
+                    p.locator('dialog input').first.fill('한글 시험 '+str(i))
+                    p.locator('dialog button.primary').click()
+                    expect(p.locator(".content.import")).to_be_visible()
+                    rows=[['측정','장소'],['1','서울'],['','대구'],['3','부산']]
+                    raw='\r\n'.join(','.join(row) for row in rows).encode('cp949') if not i else export(rows,'xlsx')
+                    p.locator('input[type=file]').set_input_files(dict(name='지연.'+ext,mimeType='application/octet-stream',buffer=raw))
+                    expect(p.locator('.importPanel')).to_contain_text('서울')
+                    snap(p,'import-'+ext)
+                    button(p,'가져오기 확정').click()
+                    field=p.locator('[aria-label="측정 1"]')
+                    field.fill('7')
+                    field.press('Enter')
+                    expect(field).to_have_value('7')
+                    button(p,'평균으로 채우기').click()
+                    expect(p.locator('[aria-label="측정 2"]')).to_have_value('5.0')
+                    snap(p,'grid')
+                    button(p,'분석하기').click()
+                    expect(p.locator('.controls .seg .on')).to_have_text('R')
+                    button(p,'분석 실행').click()
+                    expect(p.locator('.explain')).to_contain_text('평균은 5')
+                    expect(p.locator('canvas').first).to_be_visible()
+                    snap(p,'result-'+ext)
+            with server(folder) as url:
+                p.goto(url)
+                p.locator('.projectLink').first.click()
+                button(p,'작업 이력').click()
+                p.locator('.entry').first.click()
+                expect(p.locator('.explain')).to_contain_text('평균은 5')
+                with p.expect_download() as info:
+                    button(p,'XLSX').click()
+                assert ('mean',5) in [row[:2] for row in load_workbook(io.BytesIO(info.value.path().read_bytes())).active.values]
+                button(p,'홈').click()
+                p.locator('.sample').first.click()
+                button(p,'분석 실행').click()
+                expect(p.locator('.explain')).to_contain_text('Mbps')
+                expect(p.locator('canvas').first).to_be_visible()
+                snap(p,'network')
+                for w,h in [(1280,720),(1920,1080),(2560,1440)]:
+                    p.set_viewport_size({'width':w,'height':h})
+                    for lang in ['ko','en']:
+                        if p.locator('html').get_attribute('lang')!=lang:p.locator('button[title="한국어 / English"]').click()
+                        for theme in ['light','dark']:
+                            if p.locator('html').get_attribute('data-theme')!=theme:p.locator('header.top button').last.click()
+                            key=f'{w}-{lang}-{theme}'
+                            snap(p,'analysis-'+key)
+                            p.locator('.rail button.nav').first.click()
+                            snap(p,'home-'+key)
+                            p.locator('.projectLink').first.click()
+                            expect(p.locator('.gridPane')).to_be_visible()
+                            snap(p,'grid-'+key)
+                            p.locator('.rail .group:nth-child(3) button.nav').last.click()
+                            p.locator('.entry').first.click()
+                            expect(p.locator('canvas').first).to_be_visible()
+                            print(key,flush=True)
+                assert not errors,errors
+        except Exception:
+            p.screenshot(path=OUT/'failure.png')
+            print(errors,p.locator('body').inner_text()[:290])
+            raise
+        finally:b.close()
+
+
+if __name__=='__main__':main()

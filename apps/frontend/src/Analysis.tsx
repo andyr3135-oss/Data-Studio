@@ -1,0 +1,582 @@
+import { lazy, Suspense, useState } from "react";
+import {
+  ArrowRight,
+  Play,
+  SlidersHorizontal,
+  Lightbulb,
+  ChartNoAxesCombined,
+  Download,
+  RotateCcw,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  methods,
+  num,
+  type Result,
+  type Spec,
+  type T,
+  type Workspace,
+} from "./lib";
+const Chart = lazy(() => import("./Chart").then((m) => ({ default: m.Chart })));
+type Props = {
+  t: T;
+  dark: boolean;
+  w: Workspace;
+  record: Result | null;
+  start: (s: Spec, rev: number) => void;
+  save: (fmt: string, id: number) => void;
+  r: boolean;
+  focus: number;
+  go: (page: string) => void;
+};
+export function Analysis({
+  t,
+  dark,
+  w,
+  record,
+  start,
+  save,
+  r,
+  focus,
+  go,
+}: Props) {
+  const numeric = w.quality.columns
+    .map((c, i) => (c.kind === "number" ? i : -1))
+    .filter((i) => i >= 0);
+  const x = numeric.includes(focus) ? focus : (numeric[0] ?? 0);
+  const ti = w.quality.columns.findIndex((c) => c.kind === "date");
+  const traffic = /traffic|mbps|gbps|트래픽/i.test(w.cols[x]);
+  const [spec, set] = useState<Spec>(
+    record?.result.spec ?? {
+      method: traffic ? "capacity" : "summary",
+      engine: r ? "R" : "Python",
+      x,
+      y: numeric.find((a) => a !== x) ?? 0,
+      limit: 1000,
+      target: 80,
+      unit: /gbps/i.test(w.cols[x]) ? "Gbps" : "Mbps",
+      time: ti,
+      mu: 0,
+    },
+  );
+  const change = (v: Partial<Spec>) => set((old) => ({ ...old, ...v }));
+  const m = spec.method,
+    group = ["welch", "anova"].includes(m),
+    second = group || ["regression", "correlation", "paired"].includes(m);
+  const cols = w.quality.columns,
+    chosen = cols[spec.x];
+  const choose = (key: "x" | "y" | "time", title: string) => (
+    <label>
+      {title}
+      <select
+        value={spec[key]}
+        onChange={(e) => change({ [key]: +e.target.value })}
+      >
+        {key === "time" && (
+          <option value="-1">{t("행 순서", "Row order")}</option>
+        )}
+        {w.cols.map((name, i) => (
+          <option key={i} value={i}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const input = (key: "limit" | "target" | "mu", title: string) => (
+    <label>
+      {title}
+      <input
+        required
+        type="number"
+        step="any"
+        min={key === "mu" ? undefined : 0.000001}
+        max={key === "target" ? 100 : undefined}
+        value={Number.isNaN(spec[key]) ? "" : spec[key]}
+        onChange={(e) => change({ [key]: e.target.valueAsNumber })}
+      />
+    </label>
+  );
+  const available = w.quality.count - chosen.missing - chosen.bad;
+  const warnings = [
+    chosen.missing + chosen.bad > 0 &&
+      t(
+        "누락·비숫자 값은 분석에서 제외됩니다.",
+        "Missing and invalid observations will be excluded.",
+      ),
+    available < 10 &&
+      t(
+        "표본이 적어 추정이 불안정할 수 있습니다.",
+        "Small samples may be unreliable.",
+      ),
+    second &&
+      spec.x === spec.y &&
+      t("다른 열을 선택하세요.", "Select a different column."),
+    group &&
+      t(
+        "각 그룹에 유효한 값이 최소 2개 필요합니다.",
+        "Use at least two observations in each group.",
+      ),
+  ].filter(Boolean);
+  return (
+    <div className="analysisLayout">
+      <form
+        className="panel controls"
+        onSubmit={(e) => {
+          e.preventDefault();
+          start(spec, w.head);
+        }}
+      >
+        <h3>
+          <SlidersHorizontal />
+          {t("분석 설정", "Analysis setup")}
+        </h3>
+        <label>
+          {t("무엇이 궁금하세요?", "What would you like to know?")}
+          <select
+            value={m}
+            onChange={(e) => {
+              const method = e.target.value;
+              const grouped = ["welch", "anova"].includes(method);
+              change({
+                method,
+                y:
+                  cols.findIndex(
+                    (c, i) =>
+                      i !== spec.x &&
+                      (grouped
+                        ? c.kind === "category" || c.kind === "text"
+                        : c.kind === "number"),
+                  ) >= 0
+                    ? cols.findIndex(
+                        (c, i) =>
+                          i !== spec.x &&
+                          (grouped
+                            ? c.kind === "category" || c.kind === "text"
+                            : c.kind === "number"),
+                      )
+                    : spec.x === 0
+                      ? 1
+                      : 0,
+              });
+            }}
+          >
+            {Object.entries(methods(t)).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {choose(
+          "x",
+          m === "regression"
+            ? t("설명 변수 X", "Predictor X")
+            : m === "paired"
+              ? t("전 · X", "Before · X")
+              : t("측정값", "Measurement"),
+        )}
+        {second &&
+          choose(
+            "y",
+            group
+              ? t("그룹 구분", "Group column")
+              : m === "paired"
+                ? t("후 · Y", "After · Y")
+                : t("비교 변수 Y", "Response Y"),
+          )}
+        {m === "onesample" && input("mu", t("기준 평균", "Reference mean"))}
+        {m === "capacity" && (
+          <>
+            {choose("time", t("측정 시각", "Time"))}
+            <label>
+              {t("입력 단위", "Input unit")}
+              <select
+                value={spec.unit}
+                onChange={(e) => change({ unit: e.target.value })}
+              >
+                {["Mbps", "Gbps", "Kbps", "bps", "MB/s"].map((u) => (
+                  <option key={u}>{u}</option>
+                ))}
+              </select>
+            </label>
+            <div className="twocol">
+              {input("limit", t("회선 용량 (Mbps)", "Link (Mbps)"))}
+              {input("target", t("목표 사용률 (%)", "Target (%)"))}
+            </div>
+          </>
+        )}
+        <fieldset>
+          <legend>{t("계산 엔진", "Engine")}</legend>
+          <div className="seg">
+            {["R", "Python"].map((k) => (
+              <button
+                key={k}
+                type="button"
+                disabled={k === "R" && !r}
+                className={spec.engine === k ? "on" : ""}
+                onClick={() => change({ engine: k })}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {!r && <small>Rscript {t("미설치", "not found")}</small>}
+        {warnings.map((v, i) => (
+          <small key={i}>{v}</small>
+        ))}
+        <button
+          className="primary large"
+          disabled={second && (!cols[spec.y] || spec.x === spec.y)}
+        >
+          <Play />
+          {t("분석 실행", "Run analysis")}
+        </button>
+        <small>
+          {t(
+            "현재 작업표 전체를 분석합니다. 검색과 정렬은 화면에만 적용됩니다.",
+            "Uses the full current table. Search and sort affect the view only.",
+          )}
+        </small>
+      </form>
+      {record ? (
+        <ResultView
+          {...{ t, dark, record, save }}
+          current={w.head}
+          rerun={() => start(record.result.spec, record.revision)}
+        />
+      ) : (
+        <div className="panel ready">
+          <div className="articon">
+            <ChartNoAxesCombined />
+          </div>
+          <h2>{methods(t)[m]}</h2>
+          <p>
+            {m === "capacity"
+              ? t(
+                  "회선 한 방향의 동일 간격 전송률을 선택하세요. 누적 바이트 대신 초당 전송률이 필요합니다.",
+                  "Select equally spaced rates for one direction, not cumulative bytes.",
+                )
+              : t(
+                  "왼쪽에서 분석 목적과 열을 선택하고 실행하세요. 원본은 그대로 보존됩니다.",
+                  "Choose a goal and column, then run. Your source stays intact.",
+                )}
+          </p>
+          <div className="suggest">
+            <Lightbulb />
+            <span>
+              {traffic
+                ? t(
+                    "트래픽 열을 감지해 회선 용량 점검을 추천합니다.",
+                    "Traffic column detected. Try capacity planning.",
+                  )
+                : t(
+                    "처음에는 기술통계로 분포와 범위를 확인하세요.",
+                    "Start with the summary to understand spread and range.",
+                  )}
+            </span>
+          </div>
+          <button onClick={() => go("grid")}>
+            {t("데이터 다시 보기", "Review data")}
+            <ArrowRight />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResultView({
+  t,
+  dark,
+  record,
+  save,
+  current,
+  rerun,
+}: {
+  t: T;
+  dark: boolean;
+  record: Result;
+  save: Props["save"];
+  current: number;
+  rerun: () => void;
+}) {
+  const a = record.result,
+    s = a.spec,
+    m = s.method,
+    b = a.metrics;
+  const n = (k: string) => num(b[k]);
+  const [expert, set] = useState(false);
+  const labels: Record<string, string> = {
+    mean: t("평균", "Mean"),
+    median: t("중앙값", "Median"),
+    sd: t("표준편차", "Sample SD"),
+    min: t("최솟값", "Minimum"),
+    max: t("최댓값", "Maximum"),
+    range: t("범위", "Range"),
+    variance: t("표본분산", "Variance"),
+    q1: "Q1",
+    q3: "Q3",
+    p95: "P95",
+    low: t("95% 신뢰구간 하한", "95% CI lower"),
+    high: t("95% 신뢰구간 상한", "95% CI upper"),
+    p: "p-value",
+    t: "t",
+    df: t("자유도", "df"),
+    df2: t("오차 자유도", "Residual df"),
+    eta: "η²",
+    normal: "Shapiro–Wilk p",
+    delta: t("평균 차이", "Mean difference"),
+    r: "Pearson r",
+    slope: t("기울기", "Slope"),
+    intercept: t("절편", "Intercept"),
+    r2: "R²",
+    f: "F",
+    peak: t("최대 Mbps", "Peak Mbps"),
+    avgUse: t("평균 사용률 %", "Mean use %"),
+    peakUse: t("최대 사용률 %", "Peak use %"),
+    above: t("용량 초과 표본", "Over capacity"),
+    need: t("목표 용량 Mbps", "Target Mbps"),
+    headroom: t("최소 여유 Mbps", "Min spare Mbps"),
+  };
+  const text: Record<string, string> = {
+    summary: t(
+      "평균은 " +
+        n("mean") +
+        ", 중앙값은 " +
+        n("median") +
+        "입니다. 관측 범위는 " +
+        n("min") +
+        " ~ " +
+        n("max") +
+        "입니다.",
+      "Mean " +
+        n("mean") +
+        ", median " +
+        n("median") +
+        ". Observed range " +
+        n("min") +
+        " to " +
+        n("max") +
+        ".",
+    ),
+    correlation: t(
+      "피어슨 상관계수는 " +
+        n("r") +
+        "입니다. 두 변수의 선형 관계이며 인과관계를 뜻하지 않습니다.",
+      "Pearson r = " +
+        n("r") +
+        ". Linear association does not imply causation.",
+    ),
+    regression: t(
+      "X가 1 증가할 때 예측 Y의 변화는 " +
+        n("slope") +
+        "입니다. 인과효과로 해석할 수 없습니다.",
+      "A unit increase in X corresponds to " +
+        n("slope") +
+        " in fitted Y. This is not a causal effect.",
+    ),
+    capacity: t(
+      "95백분위 전송률은 " +
+        n("p95") +
+        " Mbps입니다. 이 수준을 사용률 " +
+        s.target +
+        "%로 유지하려면 약 " +
+        n("need") +
+        " Mbps가 필요합니다.",
+      "P95 is " +
+        n("p95") +
+        " Mbps. At " +
+        s.target +
+        "% utilization this implies about " +
+        n("need") +
+        " Mbps.",
+    ),
+    anova: t(
+      "집단 구분이 설명하는 표본 변동의 비율은 " +
+        num((b.eta ?? 0) * 100) +
+        "%입니다. 어떤 집단끼리 다른지는 사후 검정이 필요합니다.",
+      "Group membership accounts for " +
+        num((b.eta ?? 0) * 100) +
+        "% of sample variation. Pairwise differences require follow-up tests.",
+    ),
+  };
+  const difference =
+    m === "paired"
+      ? t("전 − 후", "Before − after")
+      : m === "welch"
+        ? a.counts.map((c) => c[0]).join(" − ")
+        : t("표본 평균 − 기준값", "Mean − reference");
+  const warn: Record<string, string> = {
+    small: t(
+      "표본이 작아 추정 불확실성이 큽니다.",
+      "Small sample. Interpret cautiously.",
+    ),
+    excluded: t(
+      "결측 또는 부적합한 행을 제외했습니다.",
+      "Incomplete or invalid rows excluded.",
+    ),
+    invalidNumbers: t(
+      "숫자가 아닌 값이 있습니다.",
+      "Non-numeric inputs detected.",
+    ),
+    spacing: t(
+      "시간 간격 또는 순서를 확인하세요. 표본은 시간 가중되지 않았습니다.",
+      "Irregular or invalid time intervals. Samples are not time-weighted.",
+    ),
+    variance: t(
+      "집단 간 분산 차이가 큽니다.",
+      "Group variances differ substantially.",
+    ),
+    balance: t("집단 크기가 불균형합니다.", "Group sizes are unbalanced."),
+    normality: t("정규성 검정을 확인하세요.", "Review the normality test."),
+    sampled: t(
+      "그래프만 축소 표본을 표시합니다.",
+      "Only the chart is downsampled.",
+    ),
+  };
+  const picks: Record<string, string[]> = {
+    summary: ["mean", "median", "sd", "p95"],
+    capacity: ["peak", "p95", "peakUse", "above"],
+    correlation: ["r", "p", "low", "high"],
+    regression: ["slope", "intercept", "r2", "p"],
+    anova: ["f", "p", "eta", "df"],
+  };
+  const axis =
+    m === "summary"
+      ? t("구간 하한 × 빈도", "Bin start × frequency")
+      : m === "capacity"
+        ? t(
+            "측정 순서 × Mbps · 주황선은 회선 용량",
+            "Sample order × Mbps · orange line is capacity",
+          )
+        : a.counts.length
+          ? t("그룹별 평균", "Group means")
+          : a.variables.join(" × ");
+  return (
+    <section className="panel result">
+      <div className="row between wrap">
+        <h3>{methods(t)[m]}</h3>
+        <div className="seg">
+          <button className={!expert ? "on" : ""} onClick={() => set(false)}>
+            {t("요약", "Summary")}
+          </button>
+          <button className={expert ? "on" : ""} onClick={() => set(true)}>
+            {t("전문가", "Expert")}
+          </button>
+        </div>
+      </div>
+      <p className="meta">
+        {a.variables.join(" · ")}　/　n = {a.n} · {t("제외", "Excluded")}{" "}
+        {a.excluded}　/　{a.engine} {a.version} · v{record.revision}
+      </p>
+      {current !== record.revision && (
+        <p className="warn">
+          {t(
+            "이전 데이터 버전으로 계산한 결과입니다.",
+            "Calculated on an earlier revision.",
+          )}
+        </p>
+      )}
+      <p className="explain">
+        {text[m] ??
+          difference +
+            " = " +
+            n("delta") +
+            " · 95% CI [" +
+            n("low") +
+            ", " +
+            n("high") +
+            "]"}
+      </p>
+      <div className="strip">
+        {(picks[m] ?? ["delta", "t", "df", "p"]).map((k) => (
+          <div key={k}>
+            <small>{labels[k]}</small>
+            <strong>{n(k)}</strong>
+          </div>
+        ))}
+      </div>
+      {!expert && (
+        <>
+          <div className="axis">{axis}</div>
+          <Suspense fallback={<div className="skeleton" />}>
+            <Chart record={record} dark={dark} t={t} />
+          </Suspense>
+        </>
+      )}
+      {a.issues.map((i) => (
+        <div className="warn" key={i}>
+          <TriangleAlert />
+          {warn[i]}
+        </div>
+      ))}
+      <p className="note">
+        {m === "capacity"
+          ? t(
+              "필요 용량은 P95 ÷ 목표 사용률입니다. 순간 피크와 성장 여유는 별도로 검토하세요. 동일 간격의 한 방향 표본을 가정합니다.",
+              "Capacity = P95 / target ratio. Check bursts and growth separately. Assumes equally spaced rates for one direction.",
+            )
+          : m === "summary"
+            ? t(
+                "빈도와 평균을 함께 보고 중앙값과 차이가 크면 극단값을 확인하세요.",
+                "Compare the distribution and median to check for extreme values.",
+              )
+            : t(
+                "p값과 함께 차이의 크기와 불확실성을 확인하세요. 표본의 독립성과 분석 가정은 자동으로 보장되지 않습니다.",
+                "Consider effect size and uncertainty alongside p. Independence and model assumptions require review.",
+              )}
+      </p>
+      {expert && (
+        <>
+          <table>
+            <tbody>
+              {Object.entries(b).map(([k, v]) => (
+                <tr key={k}>
+                  <td>{labels[k]}</td>
+                  <td>{v == null ? "—" : v.toPrecision(10)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="note">
+            {m === "welch"
+              ? t(
+                  "집단 순서는 첫 등장 순입니다. 정규성 p값은 첫 그룹 기준입니다.",
+                  "Groups follow first appearance. Normality p is for the first group.",
+                )
+              : m === "anova" || m === "regression"
+                ? t(
+                    "잔차의 정규성·등분산성을 확인하세요.",
+                    "Check normality and equal variance of residuals.",
+                  )
+                : t(
+                    "연속형 측정, 표본 설계 및 이상값 영향을 확인하세요.",
+                    "Review scale, sampling and extreme values.",
+                  )}
+          </p>
+          <pre>
+            {JSON.stringify(
+              { library: a.library, groups: a.counts, ...s },
+              null,
+              2,
+            )}
+          </pre>
+        </>
+      )}
+      <div className="row wrap">
+        <button onClick={rerun}>
+          <RotateCcw />
+          {t("동일 조건 재실행", "Reproduce")}
+        </button>
+        {["xlsx", "csv"].map((f) => (
+          <button key={f} onClick={() => save(f, record.id)}>
+            <Download />
+            {f.toUpperCase()}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
