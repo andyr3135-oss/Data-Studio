@@ -1,0 +1,8 @@
+fastapi>=0.120,<1
+uvicorn>=0.35,<1
+numpy>=2.2,<3
+scipy>=1.15,<2
+openpyxl==3.1.5
+defusedxml==0.7.1
+python-multipart>=0.0.22,<1
+psutil>=7,<8
