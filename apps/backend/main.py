@@ -1,0 +1,238 @@
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import secrets
+import sqlite3
+from pathlib import Path
+from typing import Literal
+from fastapi import FastAPI,Request,Response,UploadFile,Form,File
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel,ConfigDict,Field
+from . import data,store
+from .analysis import ROOT,RSCRIPT,Spec,compute
+from .data import require
+from .store import db,dump
+
+class Input(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+
+class New(Input):
+    name:str=Field(min_length=1,max_length=80)
+    description:str=Field(default="",max_length=400)
+
+class Edit(Input):
+    rev:int
+    kind:str=Field(max_length=24)
+    row:int=0
+    col:int=0
+    value:str=Field(default="",max_length=64000)
+    find:str=Field(default="",max_length=8192)
+
+class Run(Input):
+    rev:int
+    spec:Spec
+    job:str=Field(pattern=r'^[a-zA-Z0-9-]{8,64}$')
+
+class Options(Input):
+    encoding:str='auto'
+    sep:str='auto'
+    header:str='auto'
+    sheet:str=Field(default='',max_length=100)
+
+class Login(Input):
+    key:str=Field(max_length=128)
+
+
+def create(folder,port,key):
+    folder=Path(folder)
+    folder.mkdir(exist_ok=True,parents=True,mode=0o700)
+    path=folder/'studio.sqlite3'
+    store.init(path)
+    app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+    cookie=secrets.token_urlsafe(32)
+    cname=f'ds_{port}'
+    host=f'127.0.0.1:{port}'
+    jobs={}
+    importing=asyncio.Semaphore(1)
+    def fail(code,status=400):return JSONResponse({"error":code},status_code=status)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request,exc):return fail("invalid",422)
+
+    @app.exception_handler(ValueError)
+    async def rejected(request,exc):
+        code=str(exc)
+        return fail(code if code.isascii() and code.isalpha() and len(code)<30 else 'invalid')
+
+    @app.middleware("http")
+    async def protect(req:Request,next_call):
+        h=req.headers
+        if h.get('host')!=host or h.get('origin') not in (None,'http://'+host):
+            return fail('origin',403)
+        if req.url.path.startswith('/api/'):
+            if h.get('x-studio')!='1' or (req.method!='GET' and h.get('origin')!='http://'+host):
+                return fail("origin",403)
+            if req.url.path!='/api/connect' and not secrets.compare_digest(req.cookies.get(cname,'').encode(),cookie.encode()):
+                return fail("session",401)
+            if req.method=='POST':
+                cap=data.MAX_BYTES+8192 if req.url.path.endswith('/import') else 500000
+                if not h.get('content-length','').isdigit() or int(h['content-length'])>cap or 'transfer-encoding' in h:
+                    return fail('size',413)
+        try:
+            res=await next_call(req)
+        except Exception as e:
+            logging.error("Request failed (%s)",type(e).__name__)
+            return fail("server",500)
+        res.headers.update({"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff",
+            "Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+        return res
+
+    @app.post('/api/connect')
+    def connect(req:Login):
+        if not secrets.compare_digest(req.key.encode(),key.encode()):return fail("session",401)
+        res=JSONResponse({'ok':True})
+        res.set_cookie(cname,cookie,httponly=True,samesite='strict',path='/api')
+        return res
+
+    @app.get('/api/projects')
+    def projects():
+        with db(path) as c:
+            return {"r":bool(RSCRIPT),"projects":[dict(r) for r in c.execute(
+                'SELECT id,name,description,head,updated,created FROM project ORDER BY updated DESC,id DESC')]}
+
+    @app.post('/api/projects')
+    def new(item:New):
+        require(item.name.strip())
+        with db(path) as c:
+            pid=c.execute("INSERT INTO project(name,description) VALUES(?,?)",(data.cell(item.name.strip()),data.cell(item.description))).lastrowid
+            return {'id':pid}
+
+    @app.delete('/api/projects/{pid}')
+    def delete(pid:int):
+        with db(path) as c:
+            c.execute('DELETE FROM project WHERE id=?',(pid,))
+            return {'ok':True}
+
+    @app.post('/api/projects/{pid}/import')
+    async def ingest(pid:int,file:UploadFile=File(),options:str=Form('{}'),rev:int=Form(0),
+                     mode:Literal['preview','replace','append']=Form('preview')):
+        async with importing:
+            raw=await file.read(data.MAX_BYTES+1)
+            name=(file.filename or '').replace('\\','/').split('/')[-1][:200]
+            try:
+                args=Options.model_validate_json(options)
+                table,settings=await run_in_threadpool(data.parse,raw,name,**args.model_dump())
+            except Exception as e:
+                if type(e)==ValueError:raise
+                return fail("format")
+            def save():
+                if mode=='preview':
+                    return dict(cols=table['cols'],rows=table['rows'][:6],quality=data.profile(table),settings=settings)
+                with db(path) as c:
+                    require(store.project(c,pid)['head']==rev,'stale')
+                    if mode=='append':
+                        before=store.load(c,pid,rev)
+                        require(before['cols']==table['cols'],'width')
+                        table['rows']=before['rows']+table['rows']
+                        data.check_grid(table['cols'],table['rows'])
+                    op=dict(kind=mode,file=name,settings=settings,sha256=hashlib.sha256(raw).hexdigest())
+                    return {'rev':store.commit(c,pid,rev,table,op,raw)}
+            return await run_in_threadpool(save)
+
+    @app.get('/api/projects/{pid}')
+    def view(pid:int,page:int=0,q:str='',sort:int=-1,desc:bool=False):
+        require(page>=0 and len(q)<200)
+        with db(path) as c:
+            p=store.project(c,pid)
+            p['canRedo']=bool(json.loads(p.pop('redo')))
+            p['history']=[{**dict(r),'result':json.loads(r['result'])} for r in c.execute(
+                'SELECT id,revision,result,created FROM analysis WHERE pid=? ORDER BY id DESC LIMIT 50',(pid,))]
+            p['steps']=[dict(id=r['id'],parent=r['parent'],op=json.loads(r['operation'])) for r in c.execute(
+                'SELECT id,parent,operation FROM revision WHERE pid=? ORDER BY id DESC LIMIT 100',(pid,))]
+            if p['head']:
+                r=store.revision(c,pid,p['head'])
+                t=json.loads(r['data'])
+                rows=list(enumerate(t['rows']))
+                if q:rows=[(i,row) for i,row in rows if any(q.casefold() in v.casefold() for v in row)]
+                if 0<=sort<len(t['cols']):
+                    def order(item):
+                        value=item[1][sort]
+                        num=data.number(value)
+                        return (0,num) if num is not None else (1,value.casefold())
+                    rows.sort(key=order,reverse=desc)
+                page=min(page,max(0,(len(rows)-1)//80))
+                p.update(cols=t['cols'],rows=rows[page*80:(page+1)*80],total=len(rows),page=page,
+                         parent=r['parent'],quality=json.loads(r['quality']))
+            return p
+
+    @app.post('/api/projects/{pid}/edit')
+    def edit(pid:int,op:Edit):
+        with db(path) as c:
+            p=store.project(c,pid)
+            require(op.rev==p['head'],'stale')
+            redo=json.loads(p['redo'])
+            if op.kind in ('undo','redo','restore'):
+                if op.kind=='undo':
+                    new=store.revision(c,pid,op.rev)['parent']
+                    require(new,'revision')
+                    redo.append(op.rev)
+                else:
+                    if op.kind=='redo':
+                        require(redo,'revision')
+                        new=redo.pop()
+                    else:
+                        new=op.row
+                        redo=[]
+                    store.revision(c,pid,new)
+                store.move(c,pid,op.rev,new,redo)
+            else:
+                table=store.load(c,pid,op.rev)
+                data.mutate(table,op)
+                new=store.commit(c,pid,op.rev,table,op.model_dump())
+            return {'rev':new}
+
+    @app.post('/api/projects/{pid}/run')
+    async def analyze(pid:int,req:Run):
+        if jobs:return fail('busy',409)
+        cancel=jobs[req.job]=asyncio.Event()
+        try:
+            with db(path) as c:
+                table=store.load(c,pid,req.rev)
+            result=await compute(table,req.spec,cancel)
+            require(not cancel.is_set(),'cancelled')
+            with db(path) as c:
+                store.project(c,pid)
+                rid=c.execute("INSERT INTO analysis(pid,revision,result) VALUES(?,?,?)",(pid,req.rev,dump(result))).lastrowid
+            return {'id':rid,'result':result,'revision':req.rev}
+        finally:
+            jobs.pop(req.job,None)
+
+    @app.post('/api/cancel/{job}')
+    async def cancel(job:str):
+        if job in jobs:jobs[job].set()
+        return {"ok":True}
+
+    @app.get('/api/projects/{pid}/export')
+    def download(pid:int,fmt:Literal['xlsx','csv']='xlsx',result:int=0):
+        with db(path) as c:
+            if result:
+                r=c.execute("SELECT * FROM analysis WHERE id=? AND pid=?",(result,pid)).fetchone()
+                require(r,'revision')
+                a=json.loads(r['result'])
+                rows=[['Data Studio',a['spec']['method']],['Engine',a['engine'],a['version'],a['library']],
+                      ['Revision',r['revision']],['Variables',*a['variables']],['N',a['n']],['Excluded',a['excluded']],
+                      ['Settings',dump(a['spec'])],['Warnings',*a['issues']],['Metric','Value'],*map(list,a['metrics'].items()),*a['counts']]
+            else:
+                t=store.load(c,pid,store.project(c,pid)['head'])
+                rows=[t['cols'],*t['rows']]
+        return Response(data.export(rows,fmt),media_type="text/csv" if fmt=="csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition":f'attachment; filename="studio-{pid}-{result}.{fmt}"'})
+
+    dist=ROOT/'apps/frontend/dist'
+    if dist.exists():app.mount('/',StaticFiles(directory=dist,html=True))
+    return app
