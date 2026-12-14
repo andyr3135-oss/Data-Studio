@@ -47,10 +47,14 @@ export function Grid({
   const cols = w.quality.columns,
     c = cols[focus] ?? cols[0],
     o = ops(t);
+  const [end, range] = useState<[number, number] | null>(null);
+  const [operand, right] = useState(0),
+    [operator, operatorSet] = useState("+");
   const [msg, setMsg] = useState("");
   useEffect(() => {
     setQ(query.q);
     select(-1);
+    range(null);
   }, [query]);
   const ask = (k: string) => {
     const title = o[k] ?? k;
@@ -84,8 +88,11 @@ export function Grid({
   };
   const copy = async (row: boolean) => {
     const values = row
-      ? w.rows.find((r) => r[0] === selected)?.[1].join("\t")
-      : w.rows.map((r) => r[1][focus]).join("\n");
+      ? w.rows
+          .find((r) => r[0] === selected)?.[1]
+          .map(copySafe)
+          .join("\t")
+      : w.rows.map((r) => copySafe(r[1][focus])).join("\n");
     if (values !== undefined) {
       try {
         await navigator.clipboard.writeText(values);
@@ -100,6 +107,30 @@ export function Grid({
     .map((_, i) => i)
     .sort((a, b) => Number(b === pin) - Number(a === pin));
   const ql = w.quality;
+  const first = w.rows.findIndex((a) => a[0] === selected);
+  const between = (n: number, l: number, h: number) =>
+    n >= Math.min(l, h) && n <= Math.max(l, h);
+  const inside = (j: number, i: number) =>
+    end &&
+    first >= 0 &&
+    between(j, first, end[0]) &&
+    between(order.indexOf(i), order.indexOf(focus), order.indexOf(end[1]));
+  const block = end
+    ? w.rows.flatMap(([, row], j) =>
+        order.filter((i) => inside(j, i)).map((i) => row[i]),
+      )
+    : [];
+  const numbers = block
+    .filter((x) => x.trim() && Number.isFinite(Number(x)))
+    .map(Number);
+  const sum = numbers.reduce((a, b) => a + b, 0);
+  const copySafe = (v: string) => {
+    const clean = v.replace(/[\n\r\t]/g, " ");
+    return /^[=+@-]/.test(clean.trim()) && !Number.isFinite(+clean)
+      ? "'" + clean
+      : clean;
+  };
+
   return (
     <div className="gridLayout">
       <div className="panel gridPane">
@@ -226,7 +257,7 @@ export function Grid({
               </tr>
             </thead>
             <tbody>
-              {w.rows.map(([r, row]) => (
+              {w.rows.map(([r, row], j) => (
                 <tr key={r}>
                   <td>
                     <button onClick={() => select(r)}>{r + 1}</button>
@@ -237,16 +268,24 @@ export function Grid({
                       className={[
                         i === pin ? "pinned" : "",
                         i === focus ? "column" : "",
+                        inside(j, i) ? "inRange" : "",
                         !row[i].trim() ? "blank" : "",
                       ].join(" ")}
                     >
                       <input
-                        key={w.head + "-" + r + "-" + i}
+                        key={row[i] + "-" + r + "-" + i}
                         aria-label={w.cols[i] + " " + (r + 1)}
                         className={cols[i].kind}
                         defaultValue={row[i]}
                         placeholder="—"
+                        onMouseDown={(e) => {
+                          if (e.shiftKey && first >= 0) {
+                            e.preventDefault();
+                            range([j, i]);
+                          } else range(null);
+                        }}
                         onFocus={() => {
+                          range(null);
                           setFocus(i);
                           select(r);
                         }}
@@ -302,14 +341,23 @@ export function Grid({
         </div>
         <div className="row foot wrap">
           <span>
-            {msg ||
-              num(w.total) +
-                " " +
-                t("행", "rows") +
+            {block.length
+              ? t("선택 ", "Selected ") +
+                block.length +
                 " · " +
-                w.cols.length +
-                " " +
-                t("열", "columns")}
+                t("합계 ", "Sum ") +
+                num(sum) +
+                " · " +
+                t("평균 ", "Avg ") +
+                num(sum / numbers.length)
+              : msg ||
+                num(w.total) +
+                  " " +
+                  t("행", "rows") +
+                  " · " +
+                  w.cols.length +
+                  " " +
+                  t("열", "columns")}
           </span>
           {(query.q || query.sort >= 0) && (
             <button
@@ -371,6 +419,20 @@ export function Grid({
             ))}
           </select>
         </label>
+        <label>
+          {t("열 유형", "Column type")}
+          <select
+            value={w.types?.[focus] || "auto"}
+            onChange={(e) => edit("type", { value: e.target.value })}
+          >
+            <option value="auto">{t("자동 감지", "Auto")}</option>
+            {Object.entries(kinds(t)).map(([key, v]) => (
+              <option key={key} value={key}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
         <dl>
           {[
             [t("유형", "Type"), kinds(t)[c.kind]],
@@ -426,6 +488,61 @@ export function Grid({
             ))}
           </div>
         )}
+        {prep && (
+          <details>
+            <summary>{o.calculate}</summary>
+            <div className="stack calc">
+              <b>{c.name}</b>
+              <label>
+                {t("연산", "Operation")}
+                <select
+                  value={operator}
+                  onChange={(e) => operatorSet(e.target.value)}
+                >
+                  {["+", "-", "*", "/"].map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("두 번째 열", "Second column")}
+                <select
+                  value={operand}
+                  onChange={(e) => right(+e.target.value)}
+                >
+                  {cols.map((v, i) => (
+                    <option key={i} value={i}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                disabled={!cols[operand]}
+                onClick={() => {
+                  const value = prompt(
+                    o.calculate,
+                    c.name + " " + operator + " " + cols[operand].name,
+                  );
+                  if (value)
+                    void edit("calculate", {
+                      value,
+                      row: operand,
+                      find: operator,
+                    });
+                }}
+              >
+                {o.calculate}
+              </button>
+            </div>
+          </details>
+        )}
+        <small>
+          {t(
+            "첫 셀을 누른 뒤 Shift + 클릭으로 범위 통계를 확인하세요.",
+            "Shift + click a second cell to summarize a range.",
+          )}
+        </small>
         <button className="primary" onClick={() => go("analysis")}>
           <ChartColumn />
           {t("분석하기", "Analyze")}

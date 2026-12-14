@@ -84,11 +84,15 @@ def excel(raw,sheet):
 def bounded(records):
     rows=[]
     width=0
+    chars=0
     for r in records:
         width=max(width,len(r))
         require(width<=MAX_COLS and len(rows)<=MAX_ROWS and len(rows)*width<=MAX_CELLS,"size")
         if r or rows:
-            rows.append([cell(x) for x in r])
+            values=[cell(x) for x in r]
+            chars+=sum(map(len,values))
+            require(chars<=MAX_BYTES,"size")
+            rows.append(values)
     return rows
 
 
@@ -160,6 +164,11 @@ def profile(table):
             bad=len(a)-len(times)
         elif unique<max(len(a)*.5,3):
             kind='category'
+        manual=table.get("types",{}).get(str(i))
+        if manual:
+            kind=manual
+            bad=len(a)-(len(nums) if kind=="number" else len(times) if kind=="date" else len(a))
+            if kind!="number":out=0
         info.append(dict(name=c,kind=kind,missing=len(rows)-len(a),unique=unique,bad=bad,outliers=out,
                          mean=stat.fmean(nums) if nums and kind=='number' else None))
     return dict(count=len(rows),columns=info,duplicates=len(rows)-len(set(map(tuple,rows))),
@@ -170,7 +179,24 @@ def mutate(table,op):
     cols,rows=table['cols'],table['rows']
     c,r,k=op.col,op.row,op.kind
     require(0<=c<len(cols))
-    if k=='edit':
+    if k=='type':
+        require(op.value in ('number','date','category','text','auto'))
+        table.setdefault('types',{})[str(c)]=None if op.value=='auto' else op.value
+    elif k=='calculate':
+        require(0<=r<len(cols) and op.find in ('+','-','*','/'))
+        require(len(cols)<MAX_COLS and len(rows)*(len(cols)+1)<=MAX_CELLS,'size')
+        cols.append(cell(op.value))
+        for row in rows:
+            if not row[r].strip() or not row[c].strip():
+                row.append('')
+                continue
+            x,y=number(row[c]),number(row[r])
+            require(x is not None and y is not None,"numeric")
+            require(op.find!='/' or y!=0,"zero")
+            v={'+':lambda:x+y,'-':lambda:x-y,'*':lambda:x*y,'/':lambda:x/y}[op.find]()
+            require(number(str(v)) is not None,"numeric")
+            row.append(str(v))
+    elif k=='edit':
         require(0<=r<len(rows))
         rows[r][c]=cell(op.value)
     elif k=='paste':
@@ -190,6 +216,7 @@ def mutate(table,op):
         for row in rows: row.append('')
     elif k=='dropCol':
         cols.pop(c)
+        table["types"]={str(int(i)-(int(i)>c)):v for i,v in table.get("types",{}).items() if int(i)!=c}
         for row in rows: row.pop(c)
     elif k=='dedup':
         table['rows']=[list(row) for row in dict.fromkeys(map(tuple,rows))]

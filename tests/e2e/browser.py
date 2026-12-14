@@ -1,12 +1,10 @@
 """Use a real loopback server, temporary DB, and generated test fixtures."""
 from contextlib import contextmanager
-from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
 import threading
 import secrets
 import socket
-import sys
 import uvicorn
 from playwright.sync_api import sync_playwright,expect
 from apps.backend.main import create,ROOT

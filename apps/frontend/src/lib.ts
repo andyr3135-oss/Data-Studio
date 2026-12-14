@@ -63,6 +63,7 @@ export type Result = {
   };
 };
 export type Workspace = Project & {
+  types: Record<string, string | null>;
   cols: string[];
   rows: [number, string[]][];
   quality: Quality;
@@ -113,6 +114,8 @@ export const kinds = (t: T): Record<string, string> => ({
   text: t("문자", "Text"),
 });
 export const ops = (t: T): Record<string, string> => ({
+  calculate: t("계산 열 추가", "Calculated column"),
+  type: t("열 유형 지정", "Set type"),
   append: t("행 이어 붙이기", "Append"),
   replace: t("값 바꾸기", "Replace"),
   edit: t("셀 편집", "Edit cell"),
@@ -148,6 +151,7 @@ export const methods = (t: T): Record<string, string> => ({
   anova: t("여러 집단 비교 · 일원분산분석", "Compare groups · One-way ANOVA"),
 });
 export const errors = (t: T): Record<string, string> => ({
+  zero: t("0으로 나눌 수 없습니다.", "Cannot divide by zero."),
   size: t(
     "파일은 6 MiB, 5만 행, 128열, 25만 셀 이내로 준비하세요.",
     "Limit: 6 MiB, 50,000 rows, 128 columns and 250,000 cells.",

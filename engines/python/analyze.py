@@ -51,7 +51,7 @@ def calculate(d):
     elif method=='capacity':
         peak,q=x.max(),np.quantile(x,.95)
         v=dict(peak=peak,p95=q,avgUse=100*x.mean()/d['limit'],peakUse=100*peak/d['limit'],
-               above=sum(x>d['limit']),need=q/(d['target']/100),headroom=d['limit']-peak)
+               above=sum(x>d['limit']),aboveTarget=sum(x>d['limit']*d['target']/100),need=q/(d['target']/100),headroom=d['limit']-peak)
     else:
         raise ValueError()
     return {k:float(val) if val is not None and np.isfinite(val) else None for k,val in v.items()}

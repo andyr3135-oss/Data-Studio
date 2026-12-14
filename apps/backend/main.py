@@ -2,9 +2,7 @@ import asyncio
 import hashlib
 import json
 import logging
-import os
 import secrets
-import sqlite3
 from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI,Request,Response,UploadFile,Form,File
@@ -138,6 +136,7 @@ def create(folder,port,key):
                     if mode=='append':
                         before=store.load(c,pid,rev)
                         require(before['cols']==table['cols'],'width')
+                        table['types']=before.get('types',{})
                         table['rows']=before['rows']+table['rows']
                         data.check_grid(table['cols'],table['rows'])
                     op=dict(kind=mode,file=name,settings=settings,sha256=hashlib.sha256(raw).hexdigest())
@@ -166,7 +165,9 @@ def create(folder,port,key):
                         return (0,num) if num is not None else (1,value.casefold())
                     rows.sort(key=order,reverse=desc)
                 page=min(page,max(0,(len(rows)-1)//80))
-                p.update(cols=t['cols'],rows=rows[page*80:(page+1)*80],total=len(rows),page=page,
+                for item in p['steps']:
+                    item['op']={k:v for k,v in item['op'].items() if k in ('kind','file','col','settings')}
+                p.update(types=t.get('types',{}),cols=t['cols'],rows=rows[page*80:(page+1)*80],total=len(rows),page=page,
                          parent=r['parent'],quality=json.loads(r['quality']))
             return p
 

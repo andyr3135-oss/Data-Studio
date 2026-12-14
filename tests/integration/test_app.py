@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from apps.backend.main import create
 from apps.backend.data import export
-import csv,io
+import io
 from openpyxl import load_workbook
 
 ORIGIN='http://127.0.0.1:8765'

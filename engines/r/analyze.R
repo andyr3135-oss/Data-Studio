@@ -44,7 +44,7 @@ v <- switch(m,
     peak <- max(x)
     q <- unname(quantile(x,.95))
     list(peak=peak,p95=q,avgUse=100*mean(x)/d$limit,peakUse=100*peak/d$limit,
-         above=sum(x>d$limit),need=q/(d$target/100),headroom=d$limit-peak)
+         above=sum(x>d$limit),aboveTarget=sum(x>d$limit*d$target/100),need=q/(d$target/100),headroom=d$limit-peak)
   },
   stop("method")
 )

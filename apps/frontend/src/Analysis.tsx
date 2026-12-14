@@ -1,3 +1,5 @@
+import rCode from "../../../engines/r/analyze.R?raw";
+import pyCode from "../../../engines/python/analyze.py?raw";
 import { lazy, Suspense, useState } from "react";
 import {
   ArrowRight,
@@ -47,7 +49,7 @@ export function Analysis({
   const ti = w.quality.columns.findIndex((c) => c.kind === "date");
   const traffic = /traffic|mbps|gbps|트래픽/i.test(w.cols[x]);
   const [spec, set] = useState<Spec>(
-    record?.result.spec ?? {
+    (record?.revision === w.head ? record?.result.spec : undefined) ?? {
       method: traffic ? "capacity" : "summary",
       engine: r ? "R" : "Python",
       x,
@@ -244,6 +246,10 @@ export function Analysis({
         <ResultView
           {...{ t, dark, record, save }}
           current={w.head}
+          changed={Object.keys(spec).some(
+            (k) =>
+              spec[k as keyof Spec] !== record.result.spec[k as keyof Spec],
+          )}
           rerun={() => start(record.result.spec, record.revision)}
         />
       ) : (
@@ -293,6 +299,7 @@ function ResultView({
   record,
   save,
   current,
+  changed,
   rerun,
 }: {
   t: T;
@@ -300,6 +307,7 @@ function ResultView({
   record: Result;
   save: Props["save"];
   current: number;
+  changed: boolean;
   rerun: () => void;
 }) {
   const a = record.result,
@@ -333,6 +341,7 @@ function ResultView({
     intercept: t("절편", "Intercept"),
     r2: "R²",
     f: "F",
+    aboveTarget: t("목표 초과 표본", "Above target"),
     peak: t("최대 Mbps", "Peak Mbps"),
     avgUse: t("평균 사용률 %", "Mean use %"),
     peakUse: t("최대 사용률 %", "Peak use %"),
@@ -471,6 +480,14 @@ function ResultView({
         {a.variables.join(" · ")}　/　n = {a.n} · {t("제외", "Excluded")}{" "}
         {a.excluded}　/　{a.engine} {a.version} · v{record.revision}
       </p>
+      {changed && current === record.revision && (
+        <p className="warn">
+          {t(
+            "설정이 바뀌었습니다. 표시된 결과는 이전 실행 기준입니다.",
+            "Settings changed. Run again to update these results.",
+          )}
+        </p>
+      )}
       {current !== record.revision && (
         <p className="warn">
           {t(
@@ -490,6 +507,28 @@ function ResultView({
             n("high") +
             "]"}
       </p>
+      {b.delta != null && b.low != null && b.high != null && (
+        <p className="note">
+          {b.low <= 0 && b.high >= 0
+            ? t(
+                "평균 차이의 신뢰구간이 0을 포함합니다. 실제 차이가 없다고 단정할 수는 없습니다.",
+                "The interval includes zero. This does not establish equivalence.",
+              )
+            : t(
+                "평균 차이의 신뢰구간이 0을 포함하지 않습니다. 실제 업무상 의미가 있는 차이인지 확인하세요.",
+                "The interval excludes zero. Consider whether the size of this difference matters in practice.",
+              )}
+        </p>
+      )}
+      {m === "capacity" && (
+        <p className="note">
+          {t("입력 용량 ", "Link ")}
+          {s.limit} Mbps · {t("최대 사용 시 여유 ", "Peak headroom ")}
+          {n("headroom")} Mbps ·{" "}
+          {t("목표 사용률 초과 표본 ", "Samples above target ")}
+          {n("aboveTarget")} / {a.n}
+        </p>
+      )}
       <div className="strip">
         {(picks[m] ?? ["delta", "t", "df", "p"]).map((k) => (
           <div key={k}>
@@ -563,6 +602,12 @@ function ResultView({
               2,
             )}
           </pre>
+          <details>
+            <summary>
+              {t("현재 엔진 코드 보기", "View current engine source")}
+            </summary>
+            <pre>{a.engine === "R" ? rCode : pyCode}</pre>
+          </details>
         </>
       )}
       <div className="row wrap">
