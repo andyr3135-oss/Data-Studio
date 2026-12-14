@@ -1,17 +1,17 @@
 import json
 import sqlite3
-from contextlib import contextmanager,closing
-from .data import profile,require
+from contextlib import contextmanager, closing
+from .data import profile, require
 
 
 def dump(v):
-    return json.dumps(v,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+    return json.dumps(v, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
 @contextmanager
 def db(path):
-    with closing(sqlite3.connect(path,timeout=8)) as c, c:
-        c.row_factory=sqlite3.Row
+    with closing(sqlite3.connect(path, timeout=8)) as c, c:
+        c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys=ON")
         yield c
 
@@ -31,31 +31,38 @@ def init(path):
         """)
 
 
-def project(c,pid):
-    row=c.execute("SELECT * FROM project WHERE id=?",(pid,)).fetchone()
-    require(row,"project")
+def project(c, pid):
+    row = c.execute("SELECT * FROM project WHERE id=?", (pid,)).fetchone()
+    require(row, "project")
     return dict(row)
 
 
-def revision(c,pid,rid):
-    r=c.execute("SELECT id,parent,operation,data,quality FROM revision WHERE pid=? AND id=?",(pid,rid)).fetchone()
-    require(r,"revision")
+def revision(c, pid, rid):
+    r = c.execute(
+        "SELECT id,parent,operation,data,quality FROM revision WHERE pid=? AND id=?",
+        (pid, rid),
+    ).fetchone()
+    require(r, "revision")
     return r
 
 
-def commit(c,pid,parent,table,op,raw=None):
-    q=profile(table)
-    cur=c.execute("INSERT INTO revision(pid,parent,operation,data,quality,original) VALUES (?,?,?,?,?,?)",
-                  (pid,parent,dump(op),dump(table),dump(q),raw))
-    move(c,pid,parent,cur.lastrowid,[])
+def commit(c, pid, parent, table, op, raw=None):
+    q = profile(table)
+    cur = c.execute(
+        "INSERT INTO revision(pid,parent,operation,data,quality,original) VALUES (?,?,?,?,?,?)",
+        (pid, parent, dump(op), dump(table), dump(q), raw),
+    )
+    move(c, pid, parent, cur.lastrowid, [])
     return cur.lastrowid
 
 
-def move(c,pid,old,new,redo):
-    updated=c.execute("UPDATE project SET head=?,redo=?,updated=CURRENT_TIMESTAMP WHERE id=? AND head=?",
-                      (new,dump(redo),pid,old))
-    require(updated.rowcount==1,"stale")
+def move(c, pid, old, new, redo):
+    updated = c.execute(
+        "UPDATE project SET head=?,redo=?,updated=CURRENT_TIMESTAMP WHERE id=? AND head=?",
+        (new, dump(redo), pid, old),
+    )
+    require(updated.rowcount == 1, "stale")
 
 
-def load(c,pid,rid):
-    return json.loads(revision(c,pid,rid)['data'])
+def load(c, pid, rid):
+    return json.loads(revision(c, pid, rid)["data"])

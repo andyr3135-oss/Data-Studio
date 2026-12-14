@@ -1,0 +1,26 @@
+# 외부 구성 요소 검토
+
+2026-12-14 개발용 검토다. 이 문서로 유료 판매나 재배포가 승인되는 것은 아니다. [의존성 목록](docs/DEPENDENCIES.md), [Windows 해시 잠금](requirements-win.lock), [Ubuntu 시험 환경](docs/tested-linux.txt), [npm 잠금](apps/frontend/package-lock.json)에 버전과 범위를 기록했다.
+
+## 웹 배포본
+번들에 포함된 코드의 고지와 원문은 docs/notices에 보관한다. 빌드한 웹 파일만 별도로 전달하더라도 관련 고지를 함께 제공한다.
+
+| 구성 요소 | 검토한 조건 |
+| --- | --- |
+| React, React DOM, scheduler | MIT. 저작권과 허가문 유지 |
+| Lucide React | ISC 및 Feather 유래 MIT 부분 포함. 양쪽 고지 유지 |
+| Apache ECharts | Apache-2.0. LICENSE, NOTICE, D3 관련 고지, 수정 시 변경 사실 표시 및 특허 조건 검토 |
+| zrender | BSD-3-Clause. 고지와 면책문 유지, 이름을 보증에 사용하지 않음 |
+| tslib | 0BSD, 동봉된 고지 그대로 유지 |
+| TypeScript, Vite, Prettier | 개발 도구. TypeScript의 Apache-2.0 및 나머지 MIT와 빌드 산출물의 잔존 코드를 배포 전 재확인 |
+
+로컬 운영체제에 설치된 글꼴만 조회한다. 외부 폰트 파일은 제공하지 않는다. [Lucide 라이선스](https://lucide.dev/license)와 [ECharts 원문](https://github.com/apache/echarts/blob/master/LICENSE)을 참고한다.
+
+## 런타임
+- Python은 사용자 설치본을 쓴다. Python 자체를 포함하는 경우 [PSF 라이선스](https://docs.python.org/3/license.html)와 전체 고지 및 변경 요약 의무를 검토한다. FastAPI, Pydantic, Uvicorn, NumPy, SciPy, openpyxl, python-multipart, psutil 및 전이 패키지의 라이선스는 버전별 목록에서 확인한다. 별도 wheel 묶음을 배포할 경우 내장 BLAS, Fortran 런타임, 이중 라이선스 및 소스 제공 조건까지 각 wheel의 원문을 검사해야 한다.
+- [R](https://www.r-project.org/Licenses/)은 GPL 조건을 따르는 독립 설치본으로 사용한다. R 자체와 패키지 바이너리는 이 개발 ZIP에 포함하지 않는다. [jsonlite](https://cran.r-project.org/package=jsonlite)는 MIT와 동봉 LICENSE를 확인한다. R 및 GPL 구성 요소를 함께 제공할 경우 정확한 버전의 완전한 대응 소스와 라이선스·수정 고지의 제공 방식 및 결합 저작물 여부를 별도 검토한다. 프로세스 경계만으로 적용 여부를 확정할 수 없다. [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation)
+- SQLite는 Python 제공본을 쓴다. R 패키지 모음, DuckDB, ML 패키지, 데스크톱 셸, 외부 AI SDK는 번들에 포함하지 않는다. 향후 채택 시 다시 심사한다.
+- 테스트는 R datasets의 iris를 실행 시 로컬에서 읽는다. 해당 데이터셋을 ZIP에 넣지 않는다. examples에 포함된 두 CSV는 이 프로젝트에서 만든 합성 예제다.
+
+## 확인 범위
+npm audit 전체와 운영 의존성 모두 공지 0건이었다. PyPI 버전별 공개 응답의 미철회 공지 목록을 확인했다. 이는 코드 감사나 Windows 런타임 취약점 검사를 대체하지 않는다. 실제 배포 시 공급망, 지원 기간, 구성 요소별 라이선스 원문과 보안 공지를 다시 확인한다.

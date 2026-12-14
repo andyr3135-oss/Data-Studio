@@ -16,3 +16,6 @@ apps/frontend에 React·TypeScript, 로컬 CSS 변수, ECharts 기반의 홈, �
 
 ## Windows 실행 준비와 측정
 scripts/Setup.ps1, Runtime.ps1, Start.ps1, Stop.ps1과 run.py를 추가·변경했다. Microsoft PowerShell 7.6.9의 구문 분석으로 .ps1 파일 5개를 검사하고 Ubuntu 루프백 서버를 Stop.ps1로 정상 종료했다. requirements-win.lock에 CPython 3.12 x64 Windows wheel 23개의 SHA-256을 기록하고 pip의 오프라인 해시·의존성 확인을 통과했다. 운영체제별 의존성 버전이 다르므로 Windows 실검증이 필요하다. scripts/benchmark.py, dependencies.py와 docs에서 측정 범위와 공개 메타데이터를 기록했다.
+
+## 검증용 배포 준비
+Ruff로 Python 파일을 정리했다. tests/e2e/verify_release.py의 임시 루프백 서버에서 한글 CP949·XLSX, 양 엔진과 재시작, 결과 파일 검증이 통과했다. 재빌드 후 pytest 20건과 Playwright 12개 조합을 다시 확인했다. README, SECURITY, THIRD_PARTY_LICENSES, docs/TECHNOLOGY, docs/VERIFICATION, docs/notices에서 실행법, 경계와 다음 검증 단계를 기록했다. 다음 작업은 Windows 11에서 잠금 파일로 설치하고 실제 한국어 Excel과 Chrome·Edge로 재현하는 것이다. 현재 단계는 Phase 1 검증 중이다.
