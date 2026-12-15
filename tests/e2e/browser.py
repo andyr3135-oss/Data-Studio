@@ -137,6 +137,15 @@ def main():
                 button(p, "분석 실행").click()
                 expect(p.locator(".explain")).to_contain_text("Mbps")
                 expect(p.locator("canvas").first).to_be_visible()
+                panel = p.locator(".trafficReview")
+                expect(panel.locator(".trafficStats strong").first).to_have_text("3")
+                button(panel, "송신").click()
+                expect(panel.locator(".trafficStats strong").first).to_have_text("0")
+                button(panel, "수신").click()
+                button(panel, "주별").click()
+                expect(panel).to_contain_text("2026-W20")
+                button(panel, "월별").click()
+                expect(panel).to_contain_text("2026-05")
                 snap(p, "network")
                 for w, h in [(1280, 720), (1920, 1080), (2560, 1440)]:
                     p.set_viewport_size({"width": w, "height": h})
@@ -148,6 +157,8 @@ def main():
                                 p.locator("header.top button").last.click()
                             key = f"{w}-{lang}-{theme}"
                             snap(p, "analysis-" + key)
+                            expect(panel).to_be_visible()
+                            panel.screenshot(path=OUT / ("traffic-" + key + ".png"))
                             p.locator(".rail button.nav").first.click()
                             snap(p, "home-" + key)
                             p.locator(".projectLink").first.click()
@@ -199,6 +210,14 @@ def main():
                 expect(controls.nth(3)).to_have_value("MB/s")
                 button(p, "분석 실행").click()
                 expect(p.locator(".explain")).to_contain_text("Mbps")
+
+                button(p, "홈").click()
+                button(p, "14일 트래픽 추세").click()
+                button(p, "분석 실행").click()
+                expect(panel.locator(".trafficStats strong").first).to_have_text("10")
+                expect(panel).to_contain_text("15:00, 16:00")
+                button(panel, "송신").click()
+                expect(panel.locator(".trafficStats strong").first).to_have_text("4")
 
                 # A running pre-upgrade server serves new assets but lacks the
                 # network field and rejects unknown options, even null.

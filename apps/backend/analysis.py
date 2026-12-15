@@ -13,6 +13,7 @@ from typing import Literal
 import psutil
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import patterns
 from .data import date, number, require
 from .network import Unit
 
@@ -160,6 +161,8 @@ def prepare(table, s):
         variables=[cols[s.x]] + ([cols[s.y]] if pair or grouped else []),
         spec=s.model_dump(),
     )
+    if m == "capacity":
+        info["_rowIds"] = ids
     return payload, info
 
 
@@ -178,6 +181,40 @@ def shutdown(proc):
 
 async def compute(table, s, cancel):
     payload, info = prepare(table, s)
+    ids = info.pop("_rowIds", [])
+    result = await run_engine(payload, info, s, cancel)
+    if s.method != "capacity":
+        return result
+
+    mapping = table.get("network") or {}
+    key = next((k for k in ("rx", "tx") if mapping.get(k) == s.x), "selected")
+    values = {i - 1: v for i, v in zip(ids, payload["x"])}
+    streams = [(key, s, values, result["metrics"])]
+    other = "tx" if key == "rx" else "rx"
+    if key != "selected" and mapping.get(other, -1) >= 0:
+        peer = s.model_copy(
+            update={"x": mapping[other], "unit": mapping[other + "Unit"]}
+        )
+        try:
+            data, details = prepare(table, peer)
+        except ValueError as exc:
+            if str(exc) not in ("sample", "positive"):
+                raise
+            result["issues"].append("peerInvalid")
+        else:
+            peer_values = {i - 1: v for i, v in zip(details.pop("_rowIds"), data["x"])}
+            require(not cancel.is_set(), "cancelled")
+            second = await run_engine(data, details, peer, cancel)
+            streams.append((other, peer, peer_values, second["metrics"]))
+    streams.sort(key=lambda item: item[0])
+    if len(table["rows"]) > 2000:
+        result["traffic"] = await asyncio.to_thread(patterns.build, table, s, streams)
+    else:
+        result["traffic"] = patterns.build(table, s, streams)
+    return result
+
+
+async def run_engine(payload, info, s, cancel):
     if s.engine == "R":
         require(RSCRIPT, "engine")
         args = [RSCRIPT, "--vanilla", str(ROOT / "engines/r/analyze.R")]

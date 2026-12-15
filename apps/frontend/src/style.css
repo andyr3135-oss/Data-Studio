@@ -1282,3 +1282,73 @@ pre {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.trafficReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+}
+.trafficReview .scroll {
+  max-height: 304px;
+}
+.trafficReview th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.trafficReview td,
+.trafficReview th {
+  padding: 6px 10px;
+  text-align: right;
+}
+.trafficReview td:first-child,
+.trafficReview th:first-child {
+  text-align: left;
+}
+.trafficReview caption {
+  text-align: left;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.trafficReview .meta {
+  overflow-wrap: anywhere;
+}
+.rate-rx,
+.rate-selected {
+  color: var(--accent);
+}
+.rate-tx {
+  color: var(--green);
+}
+.overRate {
+  color: var(--amber);
+  background: var(--warning);
+  font-weight: 600;
+}
+.trafficStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  background: var(--rail);
+  border-radius: 8px;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.trafficStats strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rateBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rateBar meter {
+  width: 84px;
+  height: 12px;
+  accent-color: var(--accent);
+}

@@ -89,6 +89,10 @@ def calculate(d):
     elif method == "capacity":
         peak, q = x.max(), np.quantile(x, 0.95)
         v = dict(
+            mean=x.mean(),
+            min=x.min(),
+            p90=np.quantile(x, 0.90),
+            p99=np.quantile(x, 0.99),
             peak=peak,
             p95=q,
             avgUse=100 * x.mean() / d["limit"],

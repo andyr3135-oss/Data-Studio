@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, store
+from . import data, patterns, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -270,6 +270,7 @@ def create(folder, port, key):
                 if "network" in t:
                     p["network"] = t["network"]
                 p.update(
+                    trafficPatterns=True,
                     types=t.get("types", {}),
                     cols=t["cols"],
                     rows=rows[page * 80 : (page + 1) * 80],
@@ -354,6 +355,8 @@ def create(folder, port, key):
                     *map(list, a["metrics"].items()),
                     *a["counts"],
                 ]
+                if a.get("traffic"):
+                    rows.extend(patterns.export_rows(a["traffic"]))
             else:
                 t = store.load(c, pid, store.project(c, pid)["head"])
                 rows = [t["cols"], *t["rows"]]

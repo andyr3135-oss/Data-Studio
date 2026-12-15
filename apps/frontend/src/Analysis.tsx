@@ -1,3 +1,4 @@
+import { TrafficReview } from "./TrafficReview";
 import rCode from "../../../engines/r/analyze.R?raw";
 import pyCode from "../../../engines/python/analyze.py?raw";
 import { lazy, Suspense, useState } from "react";
@@ -138,6 +139,21 @@ export function Analysis({
   );
   const available = w.quality.count - chosen.missing - chosen.bad;
   const warnings = [
+    m === "capacity" &&
+      !w.trafficPatterns &&
+      t(
+        "이전 서버는 한 방향만 계산합니다. 양방향 비교와 추세 분석을 사용하려면 서버를 다시 실행하세요.",
+        "This server only supports one direction. Restart it for traffic trends.",
+      ),
+    m === "capacity" &&
+      w.trafficPatterns &&
+      map &&
+      map.rx >= 0 &&
+      map.tx >= 0 &&
+      t(
+        "두 방향을 같은 회선 용량으로 비교합니다. 단위 변경은 선택한 방향에만 적용됩니다.",
+        "Both directions use the same capacity. Unit changes affect the selected direction.",
+      ),
     chosen.missing + chosen.bad > 0 &&
       t(
         "누락·비숫자 값은 분석에서 제외됩니다.",
@@ -301,8 +317,8 @@ export function Analysis({
           <p>
             {m === "capacity"
               ? t(
-                  "회선 한 방향의 동일 간격 전송률을 선택하세요. 누적 바이트 대신 초당 전송률이 필요합니다.",
-                  "Select equally spaced rates for one direction, not cumulative bytes.",
+                  "회선 용량과 목표 사용률을 확인하세요. 네트워크 자료의 수신과 송신을 연결하면 피크와 시간대별 부하를 비교할 수 있습니다.",
+                  "Check capacity and target utilization. Map both directions to compare peaks and hourly loads.",
                 )
               : t(
                   "왼쪽에서 분석 목적과 열을 선택하고 실행하세요. 원본은 그대로 보존됩니다.",
@@ -383,6 +399,8 @@ function ResultView({
     f: "F",
     aboveTarget: t("목표 초과 표본", "Above target"),
     peak: t("최대 Mbps", "Peak Mbps"),
+    p90: "P90",
+    p99: "P99",
     avgUse: t("평균 사용률 %", "Mean use %"),
     peakUse: t("최대 사용률 %", "Peak use %"),
     above: t("용량 초과 표본", "Over capacity"),
@@ -469,6 +487,10 @@ function ResultView({
     invalidNumbers: t(
       "숫자가 아닌 값이 있습니다.",
       "Non-numeric inputs detected.",
+    ),
+    peerInvalid: t(
+      "반대 방향에 유효한 표본이 부족하거나 음수가 있어 비교에서 제외했습니다.",
+      "Other direction omitted due to negative values or too few samples.",
     ),
     spacing: t(
       "시간 간격 또는 순서를 확인하세요. 표본은 시간 가중되지 않았습니다.",
@@ -579,22 +601,39 @@ function ResultView({
       </div>
       {!expert && (
         <>
-          <div className="axis">{axis}</div>
+          <div className="axis">
+            {a.traffic
+              ? t(
+                  "측정 순서 × Mbps · 주황선은 목표",
+                  "Sample order × Mbps · orange line is target",
+                )
+              : axis}
+          </div>
           <Suspense fallback={<div className="skeleton" />}>
             <Chart record={record} dark={dark} t={t} />
           </Suspense>
         </>
       )}
-      {a.issues.map((i) => (
-        <div className="warn" key={i}>
-          <TriangleAlert />
-          {warn[i]}
-        </div>
-      ))}
+      {a.traffic && (
+        <TrafficReview
+          key={record.id}
+          data={a.traffic}
+          primary={a.variables[0]}
+          t={t}
+        />
+      )}
+      {a.issues
+        .filter((i) => !(a.traffic && i === "sampled"))
+        .map((i) => (
+          <div className="warn" key={i}>
+            <TriangleAlert />
+            {warn[i]}
+          </div>
+        ))}
       <p className="note">
         {m === "capacity"
           ? t(
-              "필요 용량은 P95 ÷ 목표 사용률입니다. 순간 피크와 성장 여유는 별도로 검토하세요. 동일 간격의 한 방향 표본을 가정합니다.",
+              "필요 용량은 선택한 방향의 P95 ÷ 목표 사용률입니다. 동일 간격을 가정하며 순간 피크와 성장 여유는 별도로 검토하세요.",
               "Capacity = P95 / target ratio. Check bursts and growth separately. Assumes equally spaced rates for one direction.",
             )
           : m === "summary"

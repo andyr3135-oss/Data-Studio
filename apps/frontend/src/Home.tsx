@@ -9,6 +9,7 @@ import {
   Files,
 } from "lucide-react";
 import sales from "../../../examples/datasets/sales.csv?raw";
+import fortnight from "../../../examples/datasets/traffic-14d.csv?raw";
 import traffic from "../../../examples/datasets/traffic.csv?raw";
 import { Drop } from "./Import";
 import type { T, Project } from "./lib";
@@ -157,9 +158,20 @@ export function Home({
         </button>
       </div>
       <Drop t={t} pick={pick} />
-      <div className="row between sectionTitle">
-        <h2>{t("예제로 둘러보기", "Explore samples")}</h2>
-        <small>{t("연습용 합성 데이터", "Synthetic datasets")}</small>
+      <div className="row between sectionTitle wrap">
+        <div className="row wrap">
+          <h2>{t("예제로 둘러보기", "Explore samples")}</h2>
+          <small>{t("연습용 합성 데이터", "Synthetic datasets")}</small>
+        </div>
+        <button
+          className="link"
+          onClick={() =>
+            sample(t("14일 트래픽 추세", "14-day traffic trends"), fortnight)
+          }
+        >
+          {t("14일 트래픽 추세", "14-day traffic trends")}
+          <ArrowUpRight />
+        </button>
       </div>
       <div className="samples">
         {examples.map(({ name, label, data, icon: Icon }, i) => (

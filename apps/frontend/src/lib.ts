@@ -74,6 +74,7 @@ export type Result = {
   created?: string;
   revision: number;
   result: {
+    traffic?: import("./TrafficReview").Traffic;
     engine: string;
     version: string;
     library: string;
@@ -88,6 +89,7 @@ export type Result = {
   };
 };
 export type Workspace = Project & {
+  trafficPatterns?: boolean;
   network?: NetworkMap | null;
   types: Record<string, string | null>;
   cols: string[];

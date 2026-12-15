@@ -97,3 +97,37 @@ def test_validation_mapping_and_revisions(tmp_path):
     head = c.get(PATH).json()["head"]
     assert upload(c, raw, None, "replace", head).is_success
     assert c.get(PATH).json()["network"] is None
+
+
+def test_traffic_history_and_export(tmp_path):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    c = client(tmp_path)
+    c.post("/api/projects", json={"name": "회선"})
+    rev = upload(c, export(ROWS, "csv"), MAPPING).json()["rev"]
+    assert c.get(PATH).json()["trafficPatterns"]
+    spec = {
+        "method": "capacity",
+        "x": 2,
+        "time": 1,
+        "unit": "Gbps",
+        "limit": 400,
+        "target": 80,
+        "engine": "Python",
+    }
+    job = {"job": "patterns01", "rev": rev, "spec": spec}
+    saved = c.post(PATH + "/run", json=job).json()
+    assert saved["result"]["traffic"]["directions"][0]["eventCount"] == 1
+    c = client(tmp_path)
+    history = c.get(PATH).json()["history"]
+    assert history[0]["result"] == saved["result"]
+    url = PATH + "/export?result=" + str(saved["id"])
+    book = load_workbook(BytesIO(c.get(url).content))
+    rows = list(book.active.values)
+    assert [r[1] for r in rows if r[0] == "Direction"] == ["rx", "tx"]
+    assert any(r[:3] == ("Above-target runs", 1, "Longest 20") for r in rows)
+    csv = c.get(url + "&fmt=csv").content.decode("utf-8-sig")
+    assert "2026-05-12 10:05:00" in csv and "Direction,tx" in csv
+    assert c.post(PATH + "/run", json=job).json()["result"] == saved["result"]
