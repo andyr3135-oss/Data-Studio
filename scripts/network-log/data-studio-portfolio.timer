@@ -1,0 +1,10 @@
+[Unit]
+Description=Check pending Data Studio summaries after the LAC daily sync
+
+[Timer]
+OnCalendar=*-*-* 23:00:45 Asia/Seoul
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -19,3 +19,13 @@ scripts/Setup.ps1, Runtime.ps1, Start.ps1, Stop.ps1과 run.py를 추가·변경�
 
 ## 검증용 배포 준비
 Ruff로 Python 파일을 정리했다. tests/e2e/verify_release.py의 임시 루프백 서버에서 한글 CP949·XLSX, 양 엔진과 재시작, 결과 파일 검증이 통과했다. 재빌드 후 pytest 20건과 Playwright 12개 조합을 다시 확인했다. README, SECURITY, THIRD_PARTY_LICENSES, docs/TECHNOLOGY, docs/VERIFICATION, docs/notices에서 실행법, 경계와 다음 검증 단계를 기록했다. 다음 작업은 Windows 11에서 잠금 파일로 설치하고 실제 한국어 Excel과 Chrome·Edge로 재현하는 것이다. 현재 단계는 Phase 1 검증 중이다.
+
+## 2026-12-14 · Network.Log 공개 기록 연결
+portfolio의 프로젝트 소개·로드맵·기존 개발 이력과 scripts/portfolio_sync.py, scripts/network-log, tests/integration/test_portfolio.py, AGENTS.md 및 docs/NETWORK_LOG.md를 추가·갱신했다. 이 호스트의 완료 커밋에서 검토된 공개 문구만 추출하고 수동 편집과 충돌하면 전송을 보류한다. 소스 커밋 식별자는 로컬에 두고 공개 이력은 프로젝트·날짜·제목으로 구분한다.
+
+격리 저장소에서 중복 실행, 전송 대기와 재시도, 작업 브랜치 제외, 기존 기록 보존, 누락된 완료 표시, 민감정보와 검증 근거 누락, 원격 편집 충돌을 검사했다. 제품 20건과 동기화 4건이 통과했다. 의존성 사용 중단 경고 2건이 남았다. 한글 CSV와 XLSX의 양 엔진 재시작 시험 및 Chromium 12조합도 다시 통과했다. 후속 제품 작업은 Windows 11 실기 검증이다.
+
+## 2026-12-15 · Network.Log 연동 마무리
+전날 준비한 변경을 다음 날 반영하면서 로드맵 갱신일과 완료 커밋 날짜가 달라졌다. 임시 저장소 시험 4건 중 3건에서도 같은 오류를 재현했다. 공개 로드맵의 갱신일을 실제 반영일에 맞추고 개발 이력 7건은 원래 날짜를 유지했다. 임시 저장소는 매번 시험 당일 날짜로 생성한다. 어제 날짜를 둔 채 로드맵을 변경하면 전송 전에 차단하는 회귀 시험을 추가했다. 이 저장소에 커밋 후크를 설치했다.
+
+동기화 시험 5건은 단독으로 통과했다. 전체 25건도 통과했고 기존 사용 중단 경고 2건이 남았다. 실행 환경에서 소켓 전송이 차단되어 전체 시험을 실행한 프로세스에서만 이벤트 대기 시간을 최대 30ms로 제한했다. 별도로 verify_release의 HTTP 전송 부분을 임시 TestClient로 대체해 한글 CSV·XLSX 편집, 양 엔진 평균 5, 앱 재생성 후 이력과 Excel 결과를 확인했다. 루프백 서버와 Chromium은 이번에 재검증하지 못했다. Windows 11 실기 검증은 계속 남아 있다.

@@ -1,0 +1,32 @@
+{
+  "id": "data-studio",
+  "name": "Data Studio",
+  "title": "코딩 없이 쓰는 로컬 데이터 분석 도구",
+  "status": "개발 중",
+  "summary": "엑셀 사용자와 네트워크 엔지니어가 PC에서 표를 정리하고, 분석 목적을 선택해 통계 결과와 회선 용량을 검토하는 Windows용 도구. 첫 개발판의 MVP 검증을 진행하고 있다.",
+  "stack": [
+    "React",
+    "TypeScript",
+    "Vite",
+    "Apache ECharts",
+    "Python",
+    "FastAPI",
+    "Pydantic",
+    "NumPy",
+    "SciPy",
+    "openpyxl",
+    "R",
+    "jsonlite",
+    "SQLite",
+    "PowerShell",
+    "Playwright"
+  ],
+  "features": [
+    "한글 CSV·TSV·TXT·JSON 및 Excel 시트 미리보기, 인코딩과 구분자 변경, 같은 열의 파일 이어 붙이기",
+    "원본 보존, 셀 편집과 범위 요약, 계산 열, 결측값 대체와 중복 제거, 실행 취소와 버전 복구",
+    "목적별 분석 안내와 R·Python 엔진 선택, 기술통계·피어슨 상관·단순 선형회귀·일표본·대응·Welch t 검정과 일원분산분석",
+    "단일 회선의 등간격 전송률 표본에서 95백분위수와 목표 사용률을 이용한 용량 시나리오 비교 및 초과 표본 확인",
+    "한국어·영어 결과 해설과 그래프, 이전 입력 버전으로 분석 재실행, 작업표와 결과의 CSV·XLSX 내보내기"
+  ],
+  "verification": "Ubuntu 22.04에서 제품 테스트 20건과 공개 기록 동기화 테스트 5건 통과. 대표 자료로 R과 Python의 분석 8종을 대조하고 iris 자료의 분산분석을 R 기준값과 비교했다. Chromium 3개 해상도·2개 언어·2개 테마 12조합과 한글 CSV·XLSX 편집, 분석, 재시작 후 복구 및 결과값을 확인했다. 한글 시험 파일은 Linux에서 생성했다. Windows 11 설치와 실제 한국어 Excel 파일, Chrome·Edge 및 오프라인 실행은 검증 대기다. Windows 10 호환성과 상용 배포도 미검증이다."
+}

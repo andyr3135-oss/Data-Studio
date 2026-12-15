@@ -1,0 +1,7 @@
+[Unit]
+Description=Retry Data Studio public summaries for Network.Log
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/data-studio/scripts/portfolio_sync.py
