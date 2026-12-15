@@ -159,6 +159,46 @@ def main():
                             p.locator(".entry").first.click()
                             expect(p.locator("canvas").first).to_be_visible()
                             print(key, flush=True)
+                # Import both directions with different rate units, then switch the analysis.
+                if p.locator("html").get_attribute("lang") != "ko":
+                    p.locator('button[title="한국어 / English"]').click()
+                button(p, "데이터 가져오기").click()
+                p.locator("input[type=file]").set_input_files(
+                    ROOT / "examples/datasets/network-rates.csv"
+                )
+                mapping = p.locator(".networkFields select")
+                for i, value in enumerate(["1", "2", "Gbps", "3", "MB/s"]):
+                    expect(mapping.nth(i)).to_have_value(value)
+                mapping.nth(1).select_option("3")
+                expect(button(p, "가져오기 확정")).to_be_disabled()
+                mapping.nth(1).select_option("2")
+                mapping.nth(2).select_option("")
+                expect(button(p, "가져오기 확정")).to_be_disabled()
+                mapping.nth(2).select_option("Gbps")
+                for width, height in [
+                    (960, 720),
+                    (1280, 720),
+                    (1920, 1080),
+                    (2560, 1440),
+                ]:
+                    p.set_viewport_size({"width": width, "height": height})
+                    for language in ["en", "ko"]:
+                        if p.locator("html").get_attribute("lang") != language:
+                            p.locator('button[title="한국어 / English"]').click()
+                        for theme in ["light", "dark"]:
+                            if p.locator("html").get_attribute("data-theme") != theme:
+                                p.locator("header.top button").last.click()
+                            snap(p, f"rates-{width}-{language}-{theme}")
+                button(p, "가져오기 확정").click()
+                expect(p.locator(".gridPane")).to_be_visible()
+                button(p, "분석하기").click()
+                controls = p.locator(".controls select")
+                for i, value in enumerate(["capacity", "2", "1", "Gbps"]):
+                    expect(controls.nth(i)).to_have_value(value)
+                controls.nth(1).select_option("3")
+                expect(controls.nth(3)).to_have_value("MB/s")
+                button(p, "분석 실행").click()
+                expect(p.locator(".explain")).to_contain_text("Mbps")
                 assert not errors, errors
         except Exception:
             p.screenshot(path=OUT / "failure.png")

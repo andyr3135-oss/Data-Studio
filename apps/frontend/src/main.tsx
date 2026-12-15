@@ -230,7 +230,12 @@ function App() {
       select(
         Math.max(
           0,
-          project.quality?.columns.findIndex((c) => c.kind === "number") ?? 0,
+          project.network
+            ? project.network.rx >= 0
+              ? project.network.rx
+              : project.network.tx
+            : (project.quality?.columns.findIndex((c) => c.kind === "number") ??
+                0),
         ),
       );
       result(null);
@@ -280,6 +285,12 @@ function App() {
       );
       const form = new FormData();
       form.set("file", new File([text], n + ".csv"));
+      const preview = await api("projects/" + id + "/import", form);
+      if (preview.network.detected)
+        form.set(
+          "options",
+          JSON.stringify({ network: preview.network.mapping }),
+        );
       form.set("mode", "replace");
       await api("projects/" + id + "/import", form);
       await load(id, clean, true);

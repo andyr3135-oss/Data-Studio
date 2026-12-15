@@ -359,6 +359,18 @@ def mutate(table, op):
                 row[c] = cell(op.value)
     else:
         raise ValueError("invalid")
+    # A transformed column no longer represents a rate in the imported unit.
+    mapping = table.get("network")
+    if mapping and k in ("dropCol", "scale", "normalize", "log"):
+        for key in ("time", "rx", "tx"):
+            if mapping[key] == c:
+                mapping[key] = -1
+                if key != "time":
+                    mapping[key + "Unit"] = ""
+            elif k == "dropCol" and mapping[key] > c:
+                mapping[key] -= 1
+        if mapping["rx"] == mapping["tx"] == -1:
+            table["network"] = None
     check_grid(cols, table["rows"])
 
 

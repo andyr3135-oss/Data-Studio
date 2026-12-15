@@ -5,13 +5,16 @@ import logging
 import secrets
 from pathlib import Path
 from typing import Literal
-from fastapi import FastAPI, Request, Response, UploadFile, Form, File
+
+from fastapi import FastAPI, File, Form, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.exceptions import RequestValidationError
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
+
 from . import data, store
+from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
 from .store import db, dump
@@ -42,6 +45,7 @@ class Run(Input):
 
 
 class Options(Input):
+    network: traffic.Mapping | None = None
     encoding: str = "auto"
     sep: str = "auto"
     header: str = "auto"
@@ -170,7 +174,7 @@ def create(folder, port, key):
             try:
                 args = Options.model_validate_json(options)
                 table, settings = await run_in_threadpool(
-                    data.parse, raw, name, **args.model_dump()
+                    data.parse, raw, name, **args.model_dump(exclude={"network"})
                 )
             except Exception as e:
                 if type(e) == ValueError:
@@ -179,10 +183,12 @@ def create(folder, port, key):
 
             def save():
                 if mode == "preview":
+                    quality = data.profile(table)
                     return dict(
+                        network=traffic.suggest(quality),
                         cols=table["cols"],
                         rows=table["rows"][:6],
-                        quality=data.profile(table),
+                        quality=quality,
                         settings=settings,
                     )
                 with db(path) as c:
@@ -190,9 +196,22 @@ def create(folder, port, key):
                     if mode == "append":
                         before = store.load(c, pid, rev)
                         require(before["cols"] == table["cols"], "width")
+                        prior = before.get("network")
+                        if args.network:
+                            require(args.network.model_dump() == prior, "networkappend")
+                        if prior:
+                            table["network"] = traffic.validate(
+                                table, traffic.Mapping(**prior)
+                            )
+                        elif "network" in before:
+                            table["network"] = None
                         table["types"] = before.get("types", {})
                         table["rows"] = before["rows"] + table["rows"]
                         data.check_grid(table["cols"], table["rows"])
+                    elif args.network:
+                        table["network"] = traffic.validate(table, args.network)
+                    elif "network" in args.model_fields_set:
+                        table["network"] = None
                     op = dict(
                         kind=mode,
                         file=name,
@@ -248,6 +267,8 @@ def create(folder, port, key):
                         for k, v in item["op"].items()
                         if k in ("kind", "file", "col", "settings")
                     }
+                if "network" in t:
+                    p["network"] = t["network"]
                 p.update(
                     types=t.get("types", {}),
                     cols=t["cols"],

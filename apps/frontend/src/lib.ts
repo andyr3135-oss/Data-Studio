@@ -27,7 +27,22 @@ export type Settings = {
   header: string;
   sheet: string;
 };
+export const units = ["Mbps", "Gbps", "Kbps", "bps", "MB/s"] as const;
+export type NetworkMap = {
+  time: number;
+  rx: number;
+  tx: number;
+  rxUnit: string;
+  txUnit: string;
+};
 export type Preview = {
+  network: {
+    mapping: NetworkMap;
+    units: string[];
+    blocked: number[];
+    detected: boolean;
+    ambiguous: ("rx" | "tx" | "time")[];
+  };
   cols: string[];
   rows: string[][];
   quality: Quality;
@@ -63,6 +78,7 @@ export type Result = {
   };
 };
 export type Workspace = Project & {
+  network?: NetworkMap | null;
   types: Record<string, string | null>;
   cols: string[];
   rows: [number, string[]][];
@@ -188,6 +204,18 @@ export const errors = (t: T): Record<string, string> => ({
   constant: t(
     "관측값의 변동이 없어 계산할 수 없습니다.",
     "Insufficient variation.",
+  ),
+  network: t(
+    "숫자로 된 전송률 열과 단위를 확인하세요.",
+    "Check numeric rate columns and units.",
+  ),
+  networktime: t(
+    "모든 행에 올바른 날짜와 시각이 필요합니다. 원자료를 확인하거나 행 순서를 선택하세요.",
+    "Check every timestamp or use row order.",
+  ),
+  networkappend: t(
+    "기존 작업표와 열 연결 및 단위가 다릅니다.",
+    "Mapping or units differ from the current table.",
   ),
   numeric: t(
     "숫자 열의 잘못된 값을 수정하세요.",

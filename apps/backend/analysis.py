@@ -9,9 +9,12 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Literal
+
 import psutil
 from pydantic import BaseModel, ConfigDict, Field
-from .data import number, require, date
+
+from .data import date, number, require
+from .network import Unit
 
 ROOT = Path(__file__).resolve().parents[2]
 RSCRIPT = shutil.which("Rscript") or (
@@ -39,7 +42,7 @@ class Spec(BaseModel):
     mu: float = Field(default=0, ge=-1e100, le=1e100)
     limit: float = Field(default=1000, gt=0, le=1e12)
     target: float = Field(default=80, gt=0, le=100)
-    unit: Literal["Mbps", "Gbps", "Kbps", "bps", "MB/s"] = "Mbps"
+    unit: Unit = "Mbps"
     time: int = -1
 
 

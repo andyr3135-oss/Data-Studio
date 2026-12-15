@@ -1,3 +1,4 @@
+import { mappingError, NetworkColumns } from "./NetworkColumns";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -11,6 +12,7 @@ import {
   errors,
   num,
   type Settings,
+  type NetworkMap,
   type Preview,
   type T,
   type Workspace,
@@ -75,7 +77,7 @@ export function Importer({
   w: Workspace;
   t: T;
   f: File | null;
-  done: (first: number) => void;
+  done: () => void;
   pick: (file: File | null) => void;
 }) {
   const [settings, set] = useState<Settings>({
@@ -89,10 +91,19 @@ export function Importer({
     [busy, wait] = useState(false),
     [mode, replace] = useState("replace");
   const [sheets, setSheets] = useState<string[]>([]);
+  const [useNetwork, enable] = useState(false);
+  const [mapping, setMapping] = useState<NetworkMap | null>(null);
+  const append = mode === "append";
+  const selected = append ? w.network : useNetwork ? mapping : null;
   function upload(mode: string) {
     const form = new FormData();
     form.set("file", f!);
-    form.set("options", JSON.stringify(settings));
+    form.set(
+      "options",
+      JSON.stringify(
+        mode === "preview" ? settings : { ...settings, network: selected },
+      ),
+    );
     form.set("rev", String(w.head));
     form.set("mode", mode);
     return api("projects/" + w.id + "/import", form);
@@ -110,6 +121,8 @@ export function Importer({
       .then((d: Preview) => {
         if (active) {
           show(d);
+          enable(d.network.detected);
+          setMapping(d.network.mapping);
           setSheets(d.settings.sheets);
         }
       })
@@ -156,7 +169,7 @@ export function Importer({
     wait(true);
     try {
       await upload(mode);
-      done(preview?.quality.columns.findIndex((c) => c.kind === "number") ?? 0);
+      done();
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -170,12 +183,34 @@ export function Importer({
           <FileSpreadsheet />
           {f.name}
         </h3>
-        <button onClick={() => pick(null)}>
+        <button disabled={busy} onClick={() => pick(null)}>
           <RefreshCw />
           {t("다른 파일", "Change file")}
         </button>
       </header>
-      <div className="row wrap fields">
+      <fieldset className="row wrap fields" disabled={busy}>
+        {!append && preview && (
+          <label>
+            {t("데이터 유형", "Data type")}
+            <select
+              value={useNetwork ? "network" : "table"}
+              onChange={(e) => {
+                enable(e.target.value === "network");
+                fail("");
+              }}
+            >
+              <option value="table">{t("일반 표", "Table")}</option>
+              <option value="network">
+                {preview.network.detected
+                  ? t(
+                      "네트워크 트래픽 · 자동 감지",
+                      "Network traffic · Detected",
+                    )
+                  : t("네트워크 트래픽", "Network traffic")}
+              </option>
+            </select>
+          </label>
+        )}
         {csv &&
           option("sep", t("구분자", "Delimiter"), [
             auto,
@@ -205,7 +240,13 @@ export function Importer({
         {w.head > 0 && (
           <label>
             {t("가져오기 방식", "Import mode")}
-            <select value={mode} onChange={(e) => replace(e.target.value)}>
+            <select
+              value={mode}
+              onChange={(e) => {
+                replace(e.target.value);
+                fail("");
+              }}
+            >
               <option value="replace">
                 {t("새 버전으로 교체", "Replace in new version")}
               </option>
@@ -215,7 +256,7 @@ export function Importer({
             </select>
           </label>
         )}
-      </div>
+      </fieldset>
       {error && (
         <p className="warn" role="alert">
           {errors(t)[error] || errors(t).format}
@@ -223,7 +264,19 @@ export function Importer({
       )}
       {preview ? (
         <>
-          <div className="row meta">
+          {selected && (
+            <NetworkColumns
+              t={t}
+              preview={preview}
+              map={selected}
+              change={(next) => {
+                setMapping(next);
+                fail("");
+              }}
+              locked={append}
+            />
+          )}
+          <div className="row meta wrap">
             <CheckCircle2 />
             {num(preview.quality.count)} {t("행", "rows")} ·{" "}
             {preview.cols.length} {t("열", "columns")} ·{" "}
@@ -267,7 +320,11 @@ export function Importer({
                 "First six rows · source retained separately.",
               )}
             </small>
-            <button className="primary" disabled={busy} onClick={commit}>
+            <button
+              className="primary"
+              disabled={busy || !!(selected && mappingError(selected, t))}
+              onClick={commit}
+            >
               {busy
                 ? t("저장 중…", "Saving…")
                 : t("가져오기 확정", "Confirm import")}

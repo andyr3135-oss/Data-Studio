@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   methods,
+  units,
   num,
   type Result,
   type Spec,
@@ -45,9 +46,25 @@ export function Analysis({
   const numeric = w.quality.columns
     .map((c, i) => (c.kind === "number" ? i : -1))
     .filter((i) => i >= 0);
-  const x = numeric.includes(focus) ? focus : (numeric[0] ?? 0);
+  const map = w.network;
+  const x = map
+    ? focus === map.tx || focus === map.rx
+      ? focus
+      : map.rx >= 0
+        ? map.rx
+        : map.tx
+    : numeric.includes(focus)
+      ? focus
+      : (numeric[0] ?? 0);
+  const mappedUnit = (i: number) =>
+    map && i === map.rx
+      ? map.rxUnit
+      : map && i === map.tx
+        ? map.txUnit
+        : undefined;
   const ti = w.quality.columns.findIndex((c) => c.kind === "date");
-  const traffic = /traffic|mbps|gbps|트래픽/i.test(w.cols[x]);
+  const traffic =
+    !!map || (map === undefined && /traffic|mbps|gbps|트래픽/i.test(w.cols[x]));
   const [spec, set] = useState<Spec>(
     (record?.revision === w.head ? record?.result.spec : undefined) ?? {
       method: traffic ? "capacity" : "summary",
@@ -56,8 +73,8 @@ export function Analysis({
       y: numeric.find((a) => a !== x) ?? 0,
       limit: 1000,
       target: 80,
-      unit: /gbps/i.test(w.cols[x]) ? "Gbps" : "Mbps",
-      time: ti,
+      unit: mappedUnit(x) ?? (/gbps/i.test(w.cols[x]) ? "Gbps" : "Mbps"),
+      time: map?.time ?? ti,
       mu: 0,
     },
   );
@@ -72,13 +89,33 @@ export function Analysis({
       {title}
       <select
         value={spec[key]}
-        onChange={(e) => change({ [key]: +e.target.value })}
+        onChange={(e) => {
+          const index = Number(e.target.value);
+          change(
+            key === "x" && mappedUnit(index)
+              ? { x: index, unit: mappedUnit(index) }
+              : { [key]: index },
+          );
+        }}
       >
         {key === "time" && (
           <option value="-1">{t("행 순서", "Row order")}</option>
         )}
         {w.cols.map((name, i) => (
-          <option key={i} value={i}>
+          <option
+            key={i}
+            value={i}
+            disabled={
+              key === "x" && m === "capacity" && !!map && !mappedUnit(i)
+            }
+          >
+            {key === "x" && m === "capacity" && map
+              ? i === map.rx
+                ? t("수신 · ", "Inbound · ")
+                : i === map.tx
+                  ? t("송신 · ", "Outbound · ")
+                  : ""
+              : ""}
             {name}
           </option>
         ))}
@@ -142,6 +179,9 @@ export function Analysis({
               const grouped = ["welch", "anova"].includes(method);
               change({
                 method,
+                ...(method === "capacity" && map && !mappedUnit(spec.x)
+                  ? { x, unit: mappedUnit(x), time: map.time }
+                  : {}),
                 y:
                   cols.findIndex(
                     (c, i) =>
@@ -197,7 +237,7 @@ export function Analysis({
                 value={spec.unit}
                 onChange={(e) => change({ unit: e.target.value })}
               >
-                {["Mbps", "Gbps", "Kbps", "bps", "MB/s"].map((u) => (
+                {units.map((u) => (
                   <option key={u}>{u}</option>
                 ))}
               </select>

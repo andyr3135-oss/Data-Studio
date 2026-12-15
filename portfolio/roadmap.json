@@ -63,6 +63,29 @@
       "completion_criteria": ["프로젝트 생성, 한글 미리보기, 시트 선택, 셀 편집과 결측 처리를 마치고 변수를 선택해 R 결과와 그래프, 한국어 설명을 확인한다.", "저장 후 종료·재시작하여 이력을 복구하고 두 엔진의 계산값과 CSV·XLSX 결과, 한글 보존과 수식 방지를 확인한다."]
     },
     {
+      "id": "network",
+      "product": "Data Studio",
+      "title": "네트워크 엔지니어를 위한 회선 검토와 보고서",
+      "status": "in_progress",
+      "features": [
+        {
+          "id": "network-import",
+          "status": "testing",
+          "name": "모니터링 결과 파일 가져오기와 열 자동 인식",
+          "scope": "기존 시스템에서 내보낸 한 회선의 전송률 자료를 사용한다. 장비 연결과 실시간 수집은 제외한다.",
+          "evidence": "한글 CSV와 XLSX에서 시각·수신·송신 연결을 복원하고 R과 Python의 단위 변환 결과를 대조했다. 새 화면의 브라우저 조작과 Windows 실기 검증은 남았다."
+        },
+        {"id": "patterns", "status": "planned", "name": "양방향 트래픽과 시간대별 피크 및 추세 분석"},
+        {"id": "scenarios", "status": "planned", "name": "회선 증설 용량과 비용 시나리오 비교"},
+        {"id": "actions", "status": "planned", "name": "관측 근거와 한계를 명시한 개선안 도출"},
+        {"id": "network-reports", "status": "planned", "name": "운영 보고서와 회선 증설 검토서 생성"},
+        {"id": "links", "status": "planned", "name": "여러 회선 비교와 월별 파일 재분석"},
+        {"id": "local-explanation", "status": "planned", "name": "선택형 로컬 AI 결과 해설"}
+      ],
+      "test_plan": ["혼합 단위 합성 자료와 비식별 시험 파일로 열 선택, 단위, 수집 간격과 계산값을 확인한다.", "Windows에서 가져오기부터 분석과 보고서까지 재현하고 입력값과 산식을 대조한다."],
+      "completion_criteria": ["검증한 자료의 범위와 제한을 명시하고 사용자가 열 연결과 가정을 수정할 수 있다.", "분석 결과와 비용, 개선안의 근거를 보고서에서 추적하고 같은 입력으로 재현한다."]
+    },
+    {
       "id": "advanced",
       "product": "Data Studio",
       "title": "2. 전문 분석과 대용량 처리",
@@ -81,7 +104,7 @@
       "title": "3. 산업별 분석과 데이터 연결",
       "status": "planned",
       "features": [
-        {"id": "infrastructure", "status": "planned", "name": "모니터링 자료의 트래픽·지연·자원 사용량 분석과 회선별 용량 계획"},
+        {"id": "infrastructure", "status": "planned", "name": "서버 자원 사용량과 지연 자료를 연계한 인프라 분석"},
         {"id": "templates", "status": "planned", "name": "업무·공학·연구·게임 분석 템플릿과 데이터베이스 연결"}
       ],
       "test_plan": ["합성 모니터링 자료와 산업별 기준표로 단위 변환, 시간 간격, 누락과 잘못된 열 연결을 시험한다."],
