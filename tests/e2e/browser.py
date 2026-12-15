@@ -77,6 +77,23 @@ def main():
                 p.goto(url)
                 expect(p.locator(".drop")).to_be_visible()
                 snap(p, "home")
+                plans = p.locator(".contracts")
+                plans.locator("summary").click()
+                expect(plans).to_contain_text("+5,500원")
+                plans.locator("select").first.select_option("static")
+                expect(plans).to_contain_text("+16,500원")
+                plans.locator("select").last.select_option("0")
+                expect(plans.locator(".trafficStats strong")).to_have_count(2)
+                plans.locator("select").first.select_option("office")
+                plans.locator("select").last.select_option("36")
+                plans.locator("input").last.fill("33000")
+                expect(plans).to_contain_text("+99,000원")
+                with p.expect_download() as comparison:
+                    button(plans, "비교표 CSV").click()
+                assert "231000" in comparison.value.path().read_text(
+                    encoding="utf-8-sig"
+                )
+                plans.locator("summary").click()
                 for i, ext in enumerate(["csv", "xlsx"]):
                     if i:
                         button(p, "홈").click()
@@ -146,6 +163,9 @@ def main():
                 expect(panel).to_contain_text("2026-W20")
                 button(panel, "월별").click()
                 expect(panel).to_contain_text("2026-05")
+                plans.locator("summary").click()
+                expect(plans).to_contain_text("771.725 Mbps")
+                plans.locator("summary").click()
                 snap(p, "network")
                 for w, h in [(1280, 720), (1920, 1080), (2560, 1440)]:
                     p.set_viewport_size({"width": w, "height": h})

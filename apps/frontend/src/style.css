@@ -1352,3 +1352,65 @@ pre {
   height: 12px;
   accent-color: var(--accent);
 }
+
+.contracts {
+  min-width: 0;
+  border: 1px solid var(--tint);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.home .contracts {
+  margin-bottom: 16px;
+}
+.contracts > summary {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  white-space: normal;
+  text-align: left;
+}
+.contracts > summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+.contracts[open] > summary::after {
+  content: "−";
+}
+.contractBody {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: var(--panel);
+  border-radius: 0 0 var(--radius) var(--radius);
+  grid-template-columns: minmax(0, 1fr);
+}
+.contractInputs,
+.contractChoice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.contractChoice {
+  grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr);
+}
+.contractInputs label:last-child {
+  grid-column: 1/-1;
+}
+.contracts input {
+  font-variant-numeric: tabular-nums;
+}
+.contracts strong {
+  font-size: 17px;
+}
+@media (max-width: 600px) {
+  .contractChoice,
+  .contractInputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

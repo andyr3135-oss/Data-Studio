@@ -1,3 +1,4 @@
+import { ContractExamples } from "./ContractExamples";
 import { TrafficReview } from "./TrafficReview";
 import rCode from "../../../engines/r/analyze.R?raw";
 import pyCode from "../../../engines/python/analyze.py?raw";
@@ -613,6 +614,9 @@ function ResultView({
             <Chart record={record} dark={dark} t={t} />
           </Suspense>
         </>
+      )}
+      {m === "capacity" && (
+        <ContractExamples key={record.id} t={t} result={a} />
       )}
       {a.traffic && (
         <TrafficReview

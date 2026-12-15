@@ -1,3 +1,4 @@
+import { ContractExamples } from "./ContractExamples";
 import {
   FolderPlus,
   Folder,
@@ -173,6 +174,7 @@ export function Home({
           <ArrowUpRight />
         </button>
       </div>
+      <ContractExamples t={t} />
       <div className="samples">
         {examples.map(({ name, label, data, icon: Icon }, i) => (
           <button
