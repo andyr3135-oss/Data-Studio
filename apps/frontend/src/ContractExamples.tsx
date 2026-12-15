@@ -14,9 +14,17 @@ import { num, save, type Result, type T } from "./lib";
 export function ContractExamples({
   t,
   result,
+  growthCase,
 }: {
   t: T;
   result?: Result["result"];
+  growthCase?: {
+    projected: number | null;
+    months: number;
+    growth: number | null;
+    target: number;
+    limited: boolean;
+  };
 }) {
   const [example, setExample] = useState<Example>("office");
   const [term, setTerm] = useState<Term>(36);
@@ -70,6 +78,10 @@ export function ContractExamples({
     ? Math.max(...rates)
     : (result?.metrics.p95 ?? undefined);
   const values = compare(q, term, p95);
+  const future =
+    growthCase?.projected != null
+      ? compare(q, term, growthCase.projected)
+      : null;
   const money = (v: number | null) =>
     v == null ? "—" : (v > 0 ? "+" : "") + num(v) + t("원", " KRW");
   const field = (key: keyof Quote, label: string) => (
@@ -121,6 +133,22 @@ export function ContractExamples({
       ...(term ? [[metricLabels[2], values.term]] : []),
       ...(p95 != null ? [[p95Label + " Mbps", p95]] : []),
     ];
+    if (growthCase && future) {
+      rows.push(
+        [t("연 증가율 %", "Annual growth %"), growthCase.growth],
+        [t("검토 기간 개월", "Planning months"), growthCase.months],
+        [t("예상 P95 Mbps", "Projected P95 Mbps"), growthCase.projected],
+        [t("목표 사용률 %", "Target %"), growthCase.target],
+        [
+          t("변경 후 예상 사용률 %", "Projected candidate use %"),
+          future.candidateUse,
+        ],
+        [
+          t("자료 확인 필요", "Check measurements"),
+          growthCase.limited ? t("예", "Yes") : t("아니요", "No"),
+        ],
+      );
+    }
     const csv = rows
       .map((row) =>
         row
@@ -207,6 +235,19 @@ export function ContractExamples({
                     " · 입력한 용량을 넘는 수요가 있습니다.",
                     " · Demand exceeds a plan’s capacity.",
                   )}
+              </p>
+            )}
+            {growthCase && future && (
+              <p className="note">
+                {t("검토서 가정 · 연 ", "Review assumptions · annual ")}
+                {num(growthCase.growth)}% · {growthCase.months}
+                {t("개월 후 변경안 사용률 ", " months · candidate use ")}
+                {num(future.candidateUse)}% ·{" "}
+                {growthCase.limited
+                  ? t("자료 확인 필요", "Verify measurements")
+                  : future.candidateUse! > growthCase.target
+                    ? t("목표 초과", "Above target")
+                    : t("목표 이내", "Within target")}
               </p>
             )}
             <div className="trafficStats" aria-live="polite">

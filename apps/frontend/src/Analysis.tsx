@@ -1,4 +1,4 @@
-import { ContractExamples } from "./ContractExamples";
+import { LineReview } from "./LineReview";
 import { TrafficReview } from "./TrafficReview";
 import rCode from "../../../engines/r/analyze.R?raw";
 import pyCode from "../../../engines/python/analyze.py?raw";
@@ -615,9 +615,7 @@ function ResultView({
           </Suspense>
         </>
       )}
-      {m === "capacity" && (
-        <ContractExamples key={record.id} t={t} result={a} />
-      )}
+      {m === "capacity" && <LineReview key={record.id} t={t} record={record} />}
       {a.traffic && (
         <TrafficReview
           key={record.id}

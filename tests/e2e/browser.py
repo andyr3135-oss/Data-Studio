@@ -77,7 +77,7 @@ def main():
                 p.goto(url)
                 expect(p.locator(".drop")).to_be_visible()
                 snap(p, "home")
-                plans = p.locator(".contracts")
+                plans = p.locator(".contracts:not(.lineReview)")
                 plans.locator("summary").click()
                 expect(plans).to_contain_text("+5,500원")
                 plans.locator("select").first.select_option("static")
@@ -132,7 +132,7 @@ def main():
                     button(p, "분석하기").click()
                     expect(p.locator(".controls .seg .on")).to_have_text("R")
                     button(p, "분석 실행").click()
-                    expect(p.locator(".explain")).to_contain_text("평균은 5")
+                    expect(p.locator(".result > .explain")).to_contain_text("평균은 5")
                     expect(p.locator("canvas").first).to_be_visible()
                     snap(p, "result-" + ext)
             with server(folder) as url:
@@ -140,7 +140,7 @@ def main():
                 p.locator(".projectLink").first.click()
                 button(p, "작업 이력").click()
                 p.locator(".entry").first.click()
-                expect(p.locator(".explain")).to_contain_text("평균은 5")
+                expect(p.locator(".result > .explain")).to_contain_text("평균은 5")
                 with p.expect_download() as info:
                     button(p, "XLSX").click()
                 assert ("mean", 5) in [
@@ -152,7 +152,7 @@ def main():
                 button(p, "홈").click()
                 p.locator(".sample").first.click()
                 button(p, "분석 실행").click()
-                expect(p.locator(".explain")).to_contain_text("Mbps")
+                expect(p.locator(".result > .explain")).to_contain_text("Mbps")
                 expect(p.locator("canvas").first).to_be_visible()
                 panel = p.locator(".trafficReview")
                 expect(panel.locator(".trafficStats strong").first).to_have_text("3")
@@ -166,8 +166,22 @@ def main():
                 plans.locator("summary").click()
                 expect(plans).to_contain_text("771.725 Mbps")
                 plans.locator("summary").click()
+                review = p.locator(".lineReview")
+                review.locator("summary").click()
+                expect(review.locator("section")).to_have_count(7)
+                expect(review).to_contain_text("증가율 입력 필요")
+                review.locator("input").first.fill("15")
+                review.locator("input").nth(2).fill("500")
+                expect(review).to_contain_text("271.725 부족")
+                with p.expect_download() as report:
+                    button(review, "검토서 저장 (HTML)").click()
+                doc = report.value.path().read_text(encoding="utf-8")
+                assert "271.725 부족" in doc and "7. 증설 외 운영 개선 대안" in doc
+                button(review, "가정 초기화").click()
+                expect(review.locator("input").first).to_have_value("")
+                review.locator("summary").click()
                 snap(p, "network")
-                for w, h in [(1280, 720), (1920, 1080), (2560, 1440)]:
+                for w, h in [(960, 720), (1280, 720), (1920, 1080), (2560, 1440)]:
                     p.set_viewport_size({"width": w, "height": h})
                     for lang in ["ko", "en"]:
                         if p.locator("html").get_attribute("lang") != lang:
@@ -178,6 +192,9 @@ def main():
                             key = f"{w}-{lang}-{theme}"
                             snap(p, "analysis-" + key)
                             expect(panel).to_be_visible()
+                            review.locator("summary").click()
+                            review.screenshot(path=OUT / ("review-" + key + ".png"))
+                            review.locator("summary").click()
                             panel.screenshot(path=OUT / ("traffic-" + key + ".png"))
                             p.locator(".rail button.nav").first.click()
                             snap(p, "home-" + key)
@@ -229,7 +246,7 @@ def main():
                 controls.nth(1).select_option("3")
                 expect(controls.nth(3)).to_have_value("MB/s")
                 button(p, "분석 실행").click()
-                expect(p.locator(".explain")).to_contain_text("Mbps")
+                expect(p.locator(".result > .explain")).to_contain_text("Mbps")
 
                 button(p, "홈").click()
                 button(p, "14일 트래픽 추세").click()

@@ -1414,3 +1414,60 @@ pre {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.lineReview > summary {
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.lineReview > summary span {
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.reviewInputs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  align-items: end;
+}
+.reviewBody,
+.reviewBody section {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.reviewBody section {
+  border-top: 1px solid var(--line);
+  padding-block: 12px 4px;
+}
+.reviewBody h3 {
+  color: var(--accent);
+  font-size: 15px;
+}
+.reviewBody p strong {
+  font-size: 14px;
+  color: var(--text);
+}
+.reviewBody ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--sub);
+  line-height: 1.65;
+}
+.reviewBody li + li {
+  margin-top: 6px;
+}
+.reviewBody td,
+.reviewBody th {
+  padding: 6px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.reviewBody td:first-child,
+.reviewBody th:first-child {
+  text-align: left;
+}
