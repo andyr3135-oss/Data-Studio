@@ -199,6 +199,33 @@ def main():
                 expect(controls.nth(3)).to_have_value("MB/s")
                 button(p, "분석 실행").click()
                 expect(p.locator(".explain")).to_contain_text("Mbps")
+
+                # A running pre-upgrade server serves new assets but lacks the
+                # network field and rejects unknown options, even null.
+                def old_import(route):
+                    if b'"network":' in route.request.post_data_buffer:
+                        route.fulfill(status=400, json={"error": "format"})
+                        return
+                    response = route.fetch()
+                    payload = response.json()
+                    payload.pop("network", None)
+                    route.fulfill(response=response, json=payload)
+
+                p.route("**/api/projects/*/import", old_import)
+                button(p, "데이터 가져오기").click()
+                p.locator("input[type=file]").set_input_files(
+                    ROOT / "examples/datasets/network-rates.csv"
+                )
+                expect(p.locator(".importPanel [role=status]")).to_contain_text(
+                    "이전 버전"
+                )
+                expect(p.locator(".networkFields")).to_have_count(0)
+                expect(p.locator(".importPanel tbody tr")).to_have_count(6)
+                button(p, "가져오기 확정").click()
+                expect(p.locator(".gridPane")).to_be_visible()
+                button(p, "홈").click()
+                p.locator(".sample").first.click()
+                expect(p.locator(".controls")).to_be_visible()
                 assert not errors, errors
         except Exception:
             p.screenshot(path=OUT / "failure.png")

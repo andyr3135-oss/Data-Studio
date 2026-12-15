@@ -34,6 +34,7 @@ export function NetworkColumns({
   locked: boolean;
 }) {
   const { network, cols, quality } = preview;
+  if (!network) return null;
   const names = {
     time: t("측정 시각", "Time"),
     rx: t("수신", "Inbound"),

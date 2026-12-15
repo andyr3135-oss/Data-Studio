@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import {
+  Component,
   useEffect,
   useState,
   useRef,
@@ -41,6 +42,8 @@ import { Importer } from "./Import";
 import { Analysis } from "./Analysis";
 import {
   api,
+  importOptions,
+  type Preview,
   save,
   clean,
   num,
@@ -285,11 +288,11 @@ function App() {
       );
       const form = new FormData();
       form.set("file", new File([text], n + ".csv"));
-      const preview = await api("projects/" + id + "/import", form);
-      if (preview.network.detected)
+      const preview: Preview = await api("projects/" + id + "/import", form);
+      if (preview.network?.detected)
         form.set(
           "options",
-          JSON.stringify({ network: preview.network.mapping }),
+          JSON.stringify(importOptions({}, preview, preview.network.mapping)),
         );
       form.set("mode", "replace");
       await api("projects/" + id + "/import", form);
@@ -784,4 +787,33 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+class AppBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const english = document.documentElement.lang === "en";
+    return (
+      <div className="connect">
+        <div className="panel" role="alert">
+          <h2>Data Studio</h2>
+          <p>
+            {english
+              ? "Could not display this screen. Reload and reopen the project. Unsaved changes may be lost."
+              : "화면을 표시하지 못했습니다. 새로고침 후 프로젝트를 다시 여세요. 저장하지 않은 변경 사항은 사라질 수 있습니다."}
+          </p>
+          <button className="primary" onClick={() => location.reload()}>
+            {english ? "Reload" : "새로고침"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+createRoot(document.getElementById("root")!).render(
+  <AppBoundary>
+    <App />
+  </AppBoundary>,
+);

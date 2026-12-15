@@ -36,7 +36,7 @@ export type NetworkMap = {
   txUnit: string;
 };
 export type Preview = {
-  network: {
+  network?: {
     mapping: NetworkMap;
     units: string[];
     blocked: number[];
@@ -48,6 +48,16 @@ export type Preview = {
   quality: Quality;
   settings: Settings & { sheets: string[]; short: number };
 };
+// Older servers reject unknown options, including an explicit network: null.
+export function importOptions(
+  settings: Partial<Settings>,
+  preview: Preview | null,
+  selected?: NetworkMap | null,
+) {
+  return preview?.network
+    ? { ...settings, network: selected ?? null }
+    : settings;
+}
 export type Spec = {
   method: string;
   engine: string;

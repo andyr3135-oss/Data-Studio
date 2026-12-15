@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  importOptions,
   errors,
   num,
   type Settings,
@@ -101,7 +102,9 @@ export function Importer({
     form.set(
       "options",
       JSON.stringify(
-        mode === "preview" ? settings : { ...settings, network: selected },
+        mode === "preview"
+          ? settings
+          : importOptions(settings, preview, selected),
       ),
     );
     form.set("rev", String(w.head));
@@ -121,8 +124,8 @@ export function Importer({
       .then((d: Preview) => {
         if (active) {
           show(d);
-          enable(d.network.detected);
-          setMapping(d.network.mapping);
+          enable(d.network?.detected ?? false);
+          setMapping(d.network?.mapping ?? null);
           setSheets(d.settings.sheets);
         }
       })
@@ -189,7 +192,7 @@ export function Importer({
         </button>
       </header>
       <fieldset className="row wrap fields" disabled={busy}>
-        {!append && preview && (
+        {!append && preview?.network && (
           <label>
             {t("데이터 유형", "Data type")}
             <select
@@ -264,7 +267,15 @@ export function Importer({
       )}
       {preview ? (
         <>
-          {selected && (
+          {!preview.network && (
+            <p className="warn" role="status">
+              {t(
+                "이전 버전의 서버에 연결되어 있습니다. 일반 표로 가져올 수 있습니다. 네트워크 열 자동 인식을 사용하려면 Data Studio 서버를 종료한 뒤 다시 실행하세요.",
+                "The server is running an older version. You can import a table now. Restart the Data Studio server to detect network columns.",
+              )}
+            </p>
+          )}
+          {preview.network && selected && (
             <NetworkColumns
               t={t}
               preview={preview}
