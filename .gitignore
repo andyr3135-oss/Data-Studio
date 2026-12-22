@@ -24,3 +24,6 @@ __pycache__/
 artifacts/
 .pytest_cache/
 wheelhouse/
+
+# Temporary isolated portfolio builds and unverified screenshots
+docs/.capture-*/

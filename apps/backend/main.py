@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, patterns, store
+from . import data, monthly, patterns, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -159,6 +159,32 @@ def create(folder, port, key):
         with db(path) as c:
             c.execute("DELETE FROM project WHERE id=?", (pid,))
             return {"ok": True}
+
+    @app.post("/api/lines/import")
+    async def line_months(file: UploadFile = File(), options: str = Form("")):
+        async with importing:
+            raw = await file.read(data.MAX_BYTES + 1)
+            try:
+                table, settings = await run_in_threadpool(data.parse, raw, file.filename or "")
+                if not options:
+                    quality = await run_in_threadpool(data.profile, table)
+                    return dict(
+                        network=traffic.suggest(quality), cols=table["cols"],
+                        quality=quality, rows=table["rows"][:6], settings=settings,
+                    )
+                config = monthly.MonthlyOptions.model_validate_json(options)
+                groups = await run_in_threadpool(monthly.split_months, table, config.mapping)
+            except Exception as exc:
+                if type(exc) is ValueError:
+                    raise
+                return fail("format")
+        if jobs:
+            return fail("busy", 409)
+        cancel = jobs[config.job] = asyncio.Event()
+        try:
+            return await monthly.analyze_months(groups, config, cancel)
+        finally:
+            jobs.pop(config.job, None)
 
     @app.post("/api/projects/{pid}/import")
     async def ingest(

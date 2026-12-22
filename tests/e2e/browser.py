@@ -77,7 +77,7 @@ def main():
                 p.goto(url)
                 expect(p.locator(".drop")).to_be_visible()
                 snap(p, "home")
-                plans = p.locator(".contracts:not(.lineReview)")
+                plans = p.locator(".contracts:not(.lineReview):not(.linkComparison)")
                 plans.locator("summary").click()
                 expect(plans).to_contain_text("+5,500원")
                 plans.locator("select").first.select_option("static")
@@ -174,9 +174,14 @@ def main():
                 review.locator("input").nth(2).fill("500")
                 expect(review).to_contain_text("271.725 부족")
                 with p.expect_download() as report:
-                    button(review, "검토서 저장 (HTML)").click()
+                    button(review, "경영진용 1페이지 요약").click()
                 doc = report.value.path().read_text(encoding="utf-8")
-                assert "271.725 부족" in doc and "7. 증설 외 운영 개선 대안" in doc
+                assert "271.725 부족" in doc and "5. 장애 상황별 수용 가능 용량" in doc
+                assert "6. 증설 전 선행 검토 사항" not in doc
+                with p.expect_download() as report:
+                    button(review, "엔지니어 상세 기술 보고서").click()
+                detailed=report.value.path().read_text(encoding="utf-8")
+                assert "7. 증설 외 운영 개선 대안" in detailed and "6. 증설 전 선행 검토 사항" in detailed
                 button(review, "가정 초기화").click()
                 expect(review.locator("input").first).to_have_value("")
                 review.locator("summary").click()

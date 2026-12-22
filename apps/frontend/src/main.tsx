@@ -515,7 +515,7 @@ function App() {
         <div className={"content " + page}>
           {page === "home" ? (
             <Home
-              {...{ list, t, open, remove, go, sample }}
+              {...{ list, t, open, remove, go, sample, r }}
               create={() => create()}
               pick={create}
             />

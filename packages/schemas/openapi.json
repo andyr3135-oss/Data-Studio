@@ -203,6 +203,42 @@
         }
       }
     },
+    "/api/lines/import": {
+      "post": {
+        "summary": "Line Months",
+        "operationId": "line_months_api_lines_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_line_months_api_lines_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{pid}/import": {
       "post": {
         "summary": "Ingest",
@@ -478,6 +514,25 @@
           "file"
         ],
         "title": "Body_ingest_api_projects__pid__import_post"
+      },
+      "Body_line_months_api_lines_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "options": {
+            "type": "string",
+            "title": "Options",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_line_months_api_lines_import_post"
       },
       "Edit": {
         "properties": {

@@ -1,3 +1,4 @@
+import { LinePortfolio } from "./LinePortfolio";
 import { ContractExamples } from "./ContractExamples";
 import {
   FolderPlus,
@@ -117,7 +118,9 @@ export function Home({
   go,
   pick,
   sample,
+  r,
 }: {
+  r: boolean;
   list: Project[];
   t: T;
   open: (id: number) => void;
@@ -174,6 +177,7 @@ export function Home({
           <ArrowUpRight />
         </button>
       </div>
+      <LinePortfolio t={t} r={r} />
       <ContractExamples t={t} />
       <div className="samples">
         {examples.map(({ name, label, data, icon: Icon }, i) => (

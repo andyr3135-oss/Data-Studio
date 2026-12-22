@@ -1471,3 +1471,53 @@ pre {
 .reviewBody th:first-child {
   text-align: left;
 }
+
+.linkSettings,
+.linkSource {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.linkSettings {
+  border: 0;
+  padding: 0;
+}
+.linkSource {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.linkComparison input,
+.linkComparison select {
+  max-width: 100%;
+  min-width: 0;
+}
+.linkComparison select {
+  width: auto;
+}
+.linkComparison .networkFields select {
+  width: 100%;
+}
+.linkFile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+.linkComparison summary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  text-align: left;
+}
+.linkComparison th,
+.linkComparison td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding: 8px;
+}
+.linkComparison td:nth-child(2) {
+  text-align: left;
+}

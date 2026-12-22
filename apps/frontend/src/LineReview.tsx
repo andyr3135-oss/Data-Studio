@@ -383,23 +383,48 @@ export function ReviewBody({
   );
 }
 
-// Only use markup from the report article rendered by React.
-export function printableReview(t: T, article: string) {
-  const title = t("회선 증설 검토서", "Link capacity review");
+// The React-rendered report supplies escaped values and locally controlled structure.
+function reportDocument(
+  t: T,
+  article: string,
+  kind: "executive" | "engineering",
+) {
+  const executive = kind === "executive";
+  const titleText = executive
+    ? t("경영진용 회선 증설 요약", "Executive summary · Link capacity")
+    : t(
+        "네트워크 엔지니어용 상세 기술 보고서",
+        "Engineering report · Link capacity",
+      );
+  let count = 0;
+  const body = executive
+    ? article.replace(/<section>[\s\S]*?<\/section>/g, (section) =>
+        ++count <= 5 ? section : "",
+      )
+    : article;
   return `<!doctype html><html lang="${t("ko", "en")}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${titleText}</title>
 <style>
-body{max-width:860px;margin:auto;padding:4%;font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif;color:#182037}
-h1{font-size:24px;margin:0}h3{font-size:16px;margin:0 0 6px;color:#3945b0}
-section{border-top:1px solid #cbd1e4;padding:12px 0;break-inside:avoid}p,ul{margin:4px 0}ul{padding-left:20px}
-small,.meta,.note{font-size:12px;color:#495671}.meta{margin-bottom:10px}
-.trafficStats{display:flex;gap:6%;flex-wrap:wrap}.trafficStats strong{display:block;font-size:18px}
-.scroll{overflow:auto}table{width:100%;font-size:13px;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{text-align:right;padding:5px;border-bottom:1px solid #dce0ee}td:first-child,th:first-child{text-align:left}
+@page{size:A4 portrait;margin:12mm}body{max-width:860px;margin:auto;padding:4%;font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif;color:#182037}
+h1{font-size:22px;margin:0}h3{font-size:15px;margin:0 0 5px;color:#3945b0}
+section{border-top:1px solid #cbd1e4;padding:8px 0;break-inside:avoid}p,ul{margin:3px 0}ul{padding-left:18px}
+small,.meta,.note{font-size:11px;color:#495671}.meta{margin-bottom:8px}
+.trafficStats{display:flex;gap:5%;flex-wrap:wrap}.trafficStats strong{display:block;font-size:17px}
+.scroll{overflow:visible}table{width:100%;font-size:11px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:4px;border-bottom:1px solid #dce0ee}td:first-child,th:first-child{text-align:left}
 .overRate,.warn{color:#914500;font-weight:600}
-@media print{body{padding:0;font-size:10pt}.scroll{overflow:visible}section{padding:8px 0}}
-</style></head><body><h1>${title}</h1>${article}</body></html>`;
+
+.summary .reviewBody>p.meta{font-size:9px;margin:0 0 2px}.summary .reviewBody section{padding:4px 0;border-top:1px solid #dce0ee}.summary .reviewBody section h3{font-size:11px;margin:0 0 2px}.summary .reviewBody section p{font-size:10px;line-height:1.3}.summary .reviewBody .trafficStats{gap:4%;padding:5px 8px}.summary .reviewBody .trafficStats strong{font-size:13px}.summary .reviewBody .meta,.summary .reviewBody .note{font-size:9px}.summary .reviewBody section:nth-of-type(5) table{font-size:9px}.summary .reviewBody section:nth-of-type(5) th,.summary .reviewBody section:nth-of-type(5) td{padding:2px}.summary h1{font-size:17px}.summary .reviewBody section{break-inside:avoid}.summary .reviewBody ul{font-size:9px}.summary .overRate{font-size:9px}
+@media print{body{padding:0;font-size:10pt}section{padding:6px 0}}
+</style></head><body class="${kind === "executive" ? "summary" : "engineering"}"><h1>${titleText}</h1>${body}</body></html>`;
+}
+
+export function printableReview(t: T, article: string) {
+  return reportDocument(t, article, "engineering");
+}
+export function printableExecutive(t: T, article: string) {
+  return reportDocument(t, article, "executive");
 }
 
 export function LineReview({ record, t }: { record: Result; t: T }) {
@@ -420,14 +445,19 @@ export function LineReview({ record, t }: { record: Result; t: T }) {
       </label>
     );
   }
-  function download() {
-    if (body.current && r)
-      save(
-        new Blob([printableReview(t, body.current.innerHTML)], {
-          type: "text/html;charset=utf-8",
-        }),
-        "capacity-review.html",
-      );
+  function download(kind: "executive" | "engineering") {
+    if (!body.current || !r) return;
+    const make = kind === "executive" ? printableExecutive : printableReview;
+    const filename =
+      kind === "executive"
+        ? "capacity-executive-summary.html"
+        : "capacity-engineering-report.html";
+    save(
+      new Blob([make(t, body.current.innerHTML)], {
+        type: "text/html;charset=utf-8",
+      }),
+      filename,
+    );
   }
   return (
     <>
@@ -466,10 +496,24 @@ export function LineReview({ record, t }: { record: Result; t: T }) {
             <button type="button" onClick={() => setInput(initialAssumptions)}>
               {t("가정 초기화", "Reset assumptions")}
             </button>
-            <button type="button" disabled={!r} onClick={download}>
-              <Download />
-              {t("검토서 저장 (HTML)", "Save review (HTML)")}
-            </button>
+            <div className="row wrap">
+              <button
+                type="button"
+                disabled={!r}
+                onClick={() => download("executive")}
+              >
+                <Download />
+                {t("경영진용 1페이지 요약", "Executive · 1-page summary")}
+              </button>
+              <button
+                type="button"
+                disabled={!r}
+                onClick={() => download("engineering")}
+              >
+                <Download />
+                {t("엔지니어 상세 기술 보고서", "Engineer · detailed report")}
+              </button>
+            </div>
           </div>
           {r ? (
             <div ref={body}>
