@@ -62,6 +62,7 @@ export type Diagnosis = {
   findings: Finding[];
   plan: Step[];
   thresholds: Record<string, number>;
+  network?: number[];
 };
 export type Brief = { meaning: string; next: string; signal: string };
 
@@ -375,9 +376,9 @@ export function transcript(d: Diagnosis, cols: string[], t: T): Entry[] {
 }
 
 /* Standalone report. Every value is escaped; the brief is labelled as model text. */
-const esc = (s: unknown) =>
+export const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-export function reportHTML(d: Diagnosis, cols: string[], project: string, t: T, brief: Brief | null, lang: string) {
+export function reportHTML(d: Diagnosis, cols: string[], project: string, t: T, brief: Brief | null, lang: string, conclusion = "") {
   const sev = severityLabel(t), area = areaLabel(t), phases = phaseLabel(t), ded = deductionLabel(t);
   const findings = d.findings.map((f) => `<tr class="${f.severity}"><td><span class="tag">${esc(sev[f.severity])}</span></td><td>${esc(area[f.area] ?? f.area)}</td><td><b>${esc(findingTitle(f, cols, t))}</b><br><small>${esc(findingEvidence(f, t))}</small></td><td>${esc(solutionText(f.solution, cols, f, t))}</td></tr>`).join("");
   const plan = PHASES.map((p) => {
@@ -390,13 +391,14 @@ export function reportHTML(d: Diagnosis, cols: string[], project: string, t: T, 
     ? `<section class="brief"><h2>${esc(t("로컬 AI 요약", "Local AI brief"))}</h2><p><b>${esc(brief.meaning)}</b></p><p>${esc(brief.next)}</p><small>${esc(t("이 PC의 로컬 모델이 검증된 관찰 중 하나를 고르고 다음 점검을 문장으로 썼습니다. 수치는 포함하지 않으며 틀릴 수 있습니다.", "Written by the local model from verified observations. It contains no figures and may be wrong."))}</small></section>`
     : "";
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(project)} · ${esc(t("진단 보고서", "Review report"))}</title>
-<style>body{font:14px/1.6 "Malgun Gothic","Noto Sans CJK KR","Segoe UI",sans-serif;color:#1b2236;max-width:960px;margin:32px auto;padding:0 24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 10px;border-bottom:1px solid #e3e7f0;padding-bottom:6px}h3{font-size:15px;margin:0}small{color:#5d687d}.meta{color:#5d687d}.score{display:flex;gap:24px;align-items:center;background:#f5f7ff;border:1px solid #dfe4ff;border-radius:12px;padding:16px 20px}.score b{font-size:36px;color:#4351d6}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e9ecf3;padding:8px;vertical-align:top;text-align:left}.tag{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f5;white-space:nowrap}.critical .tag{background:#fde8e8;color:#a3261f}.warning .tag{background:#fff3dc;color:#8a5200}.info .tag{background:#e9edff;color:#3842b8}.good .tag{background:#e2f6ef;color:#0c6c55}.phase{border:1px solid #e3e7f0;border-radius:12px;padding:12px 16px;margin:10px 0;break-inside:avoid}.brief{background:#f3fbf8;border:1px solid #cfeee2;border-radius:12px;padding:4px 16px 12px}pre{background:#0f1422;color:#dfe6ff;border-radius:10px;padding:14px;font:12px/1.55 Consolas,"DejaVu Sans Mono",monospace;white-space:pre-wrap;word-break:break-all}@media print{body{margin:0;max-width:none}pre{background:#f4f6fa;color:#1b2236}}</style></head><body>
+<style>body{font:14px/1.6 "Malgun Gothic","Noto Sans CJK KR","Segoe UI",sans-serif;color:#1b2236;max-width:960px;margin:32px auto;padding:0 24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 10px;border-bottom:1px solid #e3e7f0;padding-bottom:6px}h3{font-size:15px;margin:0}small{color:#5d687d}.meta{color:#5d687d}.score{display:flex;gap:24px;align-items:center;background:#f5f7ff;border:1px solid #dfe4ff;border-radius:12px;padding:16px 20px}.score b{font-size:36px;color:#4351d6}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e9ecf3;padding:8px;vertical-align:top;text-align:left}.tag{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef0f5;white-space:nowrap}.critical .tag{background:#fde8e8;color:#a3261f}.warning .tag{background:#fff3dc;color:#8a5200}.info .tag{background:#e9edff;color:#3842b8}.good .tag{background:#e2f6ef;color:#0c6c55}.phase{border:1px solid #e3e7f0;border-radius:12px;padding:12px 16px;margin:10px 0;break-inside:avoid}.brief{background:#f3fbf8;border:1px solid #cfeee2;border-radius:12px;padding:4px 16px 12px}pre{background:#0f1422;color:#dfe6ff;border-radius:10px;padding:14px;font:12px/1.55 Consolas,"DejaVu Sans Mono",monospace;white-space:pre-wrap;word-break:break-all}\n.bz{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.bz section{border:1px solid #e3e7f0;border-radius:12px;padding:10px 14px;break-inside:avoid}.bz h3{margin:0 0 6px}.bz .strength h3{color:#0c6c55}.bz .weakness h3{color:#a3261f}.bz .opportunity h3{color:#3842b8}.bz .risk h3{color:#8a5200}.bz li{margin:4px 0}.headline{font-size:16px;font-weight:700;background:#f5f7ff;border-left:4px solid #4351d6;padding:10px 14px;border-radius:8px}.actions td:first-child{white-space:nowrap;font-weight:700}@media print{body{margin:0;max-width:none}pre{background:#f4f6fa;color:#1b2236}}</style></head><body>
 <h1>${esc(project)} · ${esc(t("데이터 진단 보고서", "Data review report"))}</h1>
 <p class="meta">${esc(t(`작업표 v${d.rev} · ${fmt(d.rows)}행 · 계산 엔진 ${d.engine}`, `Revision v${d.rev} · ${fmt(d.rows)} rows · engine ${d.engine}`))}</p>
 <div class="score"><b>${d.health.score}</b><div><strong>${esc(t("자료 준비 점수", "Data readiness"))} · ${esc(healthLabel(d.health.score, t))}</strong><br><small>${esc(d.health.deductions.map((x) => `${ded[x.code] ?? x.code} −${x.points}`).join(" · ") || t("감점 없음", "No deductions"))}</small><br><small>${esc(t("규칙 기반 점검 점수이며 통계적 검정이 아닙니다.", "A rule-based readiness score, not a statistical test."))}</small></div></div>
+${conclusion}
 ${ai}
 <h2>${esc(t("핵심 진단과 해결점", "Findings and solutions"))}</h2><table><thead><tr><th>${esc(t("수준", "Level"))}</th><th>${esc(t("영역", "Area"))}</th><th>${esc(t("진단과 근거", "Finding and evidence"))}</th><th>${esc(t("해결점", "Solution"))}</th></tr></thead><tbody>${findings}</tbody></table>
-<h2>${esc(t("향후 계획", "Plan"))}</h2>${plan}
+<h2>${esc(t("자료 정리·분석 단계", "Data and analysis steps"))}</h2>${plan}
 <h2>${esc(t("계산 기록", "Computation log"))}</h2><pre>${consoleText}</pre>
 <h2>${esc(t("R 재현 스크립트", "R reproduction script"))}</h2><pre>${esc(rScript(d, cols, "data.csv", t))}</pre>
 </body></html>`;

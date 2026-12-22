@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Braces,
+  Compass,
+  Lightbulb,
+  ListChecks,
+  ShieldAlert,
+  TrendingDown,
+  TrendingUp,
   ChartScatter,
   CircleAlert,
   CircleCheck,
@@ -40,7 +46,146 @@ import {
   type Diagnosis,
   type Run,
   type Severity,
+  esc,
 } from "./diagnosis";
+import {
+  HORIZONS,
+  KINDS,
+  actionText,
+  guessPolarity,
+  headline,
+  horizonLabel,
+  itemText,
+  kindLabel,
+  polarityLabel,
+  readout,
+  readoutHTML,
+  type Kind,
+  type Polarity,
+  type Readout,
+} from "./readout";
+
+const KIND_ICON: Record<Kind, typeof Info> = {
+  strength: TrendingUp,
+  weakness: TrendingDown,
+  opportunity: Lightbulb,
+  risk: ShieldAlert,
+  note: Info,
+};
+// Readout codes the local model may phrase. Each maps to a fixed, digit-free statement.
+const BUSINESS: Record<string, string> = {
+  trendGood: "bzGrowth", trendBad: "bzDecline", groupBest: "bzBest", groupWorst: "bzGap",
+  concentration: "bzConcentration", volatile: "bzVolatile", lever: "bzLever", drag: "bzDrag",
+};
+
+function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, briefCard }: {
+  r: Readout;
+  cols: string[];
+  t: T;
+  polarity: Record<number, Polarity>;
+  setPolarity: (i: number, p: Polarity) => void;
+  measures: number[];
+  network: number[];
+  briefCard: React.ReactNode;
+}) {
+  const kinds = kindLabel(t), horizons = horizonLabel(t), pols = polarityLabel(t);
+  const notes = r.items.filter((i) => i.kind === "note");
+  return (
+    <div className="conclusion">
+      <section className="headline panel">
+        <Compass />
+        <div>
+          <small>{t("한 줄 결론", "In one line")}</small>
+          <p>{headline(r, cols, t)}</p>
+        </div>
+      </section>
+      <section className="panel directions">
+        <div>
+          <b>{t("판단 기준", "What counts as good")}</b>
+          <span className="muted">{t("숫자 열마다 높을수록 좋은지 낮을수록 좋은지 고르면 강점·약점이 다시 분류됩니다. 열 이름으로 먼저 추정했습니다.", "Choose for each measure whether higher or lower is better. Guessed from the column name.")}</span>
+        </div>
+        <ul>
+          {measures.map((i) => (
+            <li key={i}>
+              <span title={cols[i]}>{cols[i]}</span>
+              <select
+                aria-label={t(`${cols[i]} 판단 기준`, `${cols[i]} direction`)}
+                value={polarity[i] ?? guessPolarity(cols[i] ?? "", network.includes(i))}
+                onChange={(e) => setPolarity(i, e.target.value as Polarity)}
+              >
+                {(["up", "down", "none"] as Polarity[]).map((p) => <option key={p} value={p}>{pols[p]}</option>)}
+              </select>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="swot">
+        {KINDS.map((k) => {
+          const Icon = KIND_ICON[k];
+          const list = r.items.filter((i) => i.kind === k);
+          return (
+            <section key={k} className={"panel kind " + k} aria-label={kinds[k][0]}>
+              <header>
+                <span className="badge"><Icon /></span>
+                <div><h2>{kinds[k][0]}<b>{list.length}</b></h2><small>{kinds[k][1]}</small></div>
+              </header>
+              {list.length ? (
+                <ul>
+                  {list.map((i, n) => {
+                    const x = itemText(i, cols, t);
+                    return <li key={n}><b>{x.title}</b><p>{x.body}</p></li>;
+                  })}
+                </ul>
+              ) : (
+                <p className="empty">{t("이 자료에서는 뚜렷하게 보이지 않습니다.", "Nothing clear in this data.")}</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {briefCard}
+      <section className="panel actionPlan">
+        <header className="row between">
+          <h2><ListChecks />{t("실행 계획", "Action plan")}</h2>
+          <span className="muted">{t("목표는 현재 자료에서 계산한 제안값입니다.", "Targets are suggestions computed from this data.")}</span>
+        </header>
+        <div className="horizons">
+          {HORIZONS.map((h) => {
+            const list = r.actions.filter((a) => a.horizon === h);
+            if (!list.length) return null;
+            return (
+              <div key={h} className={"horizon " + h}>
+                <h3>{horizons[h][0]}<small>{horizons[h][1]}</small></h3>
+                <ol>
+                  {list.map((a, n) => {
+                    const x = actionText(a, cols, t);
+                    return (
+                      <li key={n}>
+                        <b>{x.task}</b>
+                        <dl>
+                          <dt>{t("목표", "Target")}</dt><dd>{x.target}</dd>
+                          <dt>{t("확인", "Check")}</dt><dd>{x.check}</dd>
+                        </dl>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      {notes.length > 0 && (
+        <details className="panel notes">
+          <summary>{kinds.note[0]} {notes.length} · {kinds.note[1]}</summary>
+          <ul>
+            {notes.map((i, n) => { const x = itemText(i, cols, t); return <li key={n}><b>{x.title}</b><p>{x.body}</p></li>; })}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 const ICON: Record<Severity, typeof Info> = {
   critical: CircleAlert,
@@ -135,6 +280,15 @@ export function Workbench({
   const [briefError, setBriefError] = useState("");
   const [done, mark] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState<"conclusion" | "check" | "bench">("conclusion");
+  const store = `ds-polarity-${w.id}`;
+  const [named, setNamed] = useState<Record<string, Polarity>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(store) ?? "{}");
+    } catch {
+      return {};
+    }
+  });
   const job = useRef("");
   const consoleEnd = useRef<HTMLDivElement>(null);
   const cols = w.cols;
@@ -143,6 +297,17 @@ export function Workbench({
   const file = `data-${w.id}.csv`;
   const entries = useMemo(() => (d ? transcript(d, cols, t) : []), [d, cols, t]);
   const script = useMemo(() => (d ? (tab === "R" ? rScript : pyScript)(d, cols, file, t) : ""), [d, tab, cols, file, t]);
+  const polarity = useMemo(() => {
+    const out: Record<number, Polarity> = {};
+    cols.forEach((name, i) => { if (named[name]) out[i] = named[name]; });
+    return out;
+  }, [named, cols]);
+  const ro = useMemo(() => (d ? readout(d, cols, polarity) : null), [d, cols, polarity]);
+  function setPolarity(i: number, p: Polarity) {
+    const next = { ...named, [cols[i]]: p };
+    setNamed(next);
+    localStorage.setItem(store, JSON.stringify(next));
+  }
   const counts = useMemo(() => {
     const c: Record<Severity, number> = { critical: 0, warning: 0, info: 0, good: 0 };
     d?.findings.forEach((f) => c[f.severity]++);
@@ -164,6 +329,7 @@ export function Workbench({
       setD(out);
       mark({});
       pick(Math.max(0, out.runs.findIndex((x) => x.method !== "screen")));
+      setView("conclusion");
     } catch (e) {
       const code = (e as Error).message;
       setError(
@@ -181,7 +347,8 @@ export function Workbench({
   }
   async function summarize() {
     if (!d) return;
-    const signals = [...new Set(d.findings.map((f) => f.signal).filter((s): s is string => !!s))].slice(0, 16);
+    const business = (ro?.items ?? []).map((i) => BUSINESS[i.code]).filter((s): s is string => !!s);
+    const signals = [...new Set([...business, ...d.findings.map((f) => f.signal).filter((s): s is string => !!s)])].slice(0, 16);
     if (!signals.length) return;
     setBriefError("");
     setState("brief");
@@ -201,7 +368,12 @@ export function Workbench({
       setState("");
     }
   }
-  const html = () => (d ? reportHTML(d, cols, w.name, t, brief, lang) : "");
+  const html = () => {
+    if (!d || !ro) return "";
+    const pols = polarityLabel(t);
+    const directions = ro.measures.map((i) => `${cols[i]}: ${pols[polarity[i] ?? guessPolarity(cols[i] ?? "", d.network?.includes(i) ?? false)]}`).join(" · ");
+    return reportHTML(d, cols, w.name, t, brief, lang, readoutHTML(ro, cols, t, esc, directions));
+  };
   function print() {
     const doc = html();
     if (!doc) return;
@@ -228,6 +400,33 @@ export function Workbench({
     else go(target.page);
   }
 
+  const briefCard = (
+        <div className="wbBrief panel">
+          <div className="row between">
+            <b><Sparkles />{t("로컬 AI 요약", "Local AI brief")}</b>
+            {w.localAI && (
+              <button onClick={summarize} disabled={state !== "" || stale}>
+                {state === "brief" ? <LoaderCircle className="spin" /> : <Sparkles />}
+                {brief ? t("다시 요약", "Rewrite") : t("요약 만들기", "Write brief")}
+              </button>
+            )}
+          </div>
+          {brief ? (
+            <>
+              <p className="meaning">{brief.meaning}</p>
+              <p>{brief.next}</p>
+              <small className="muted">{t("검증된 관찰 중 하나를 모델이 골랐고 다음 점검은 모델 문장입니다. 수치는 위 진단과 대조하세요.", "The model picked one verified observation; the next step is model text. Compare with the figures.")}</small>
+            </>
+          ) : (
+            <p className="muted">
+              {w.localAI
+                ? t("이 PC의 모델에 진단 항목 이름만 전달합니다. 셀 값·열 이름·수치는 보내지 않습니다.", "Only finding names go to the local model; no cells, column names or figures.")
+                : t("로컬 모델이 없어도 진단과 계획은 그대로 사용할 수 있습니다.", "The review and plan work without a local model.")}
+            </p>
+          )}
+          {briefError && <p className="wbError" role="alert">{briefError}</p>}
+        </div>
+  );
   const toolbar = (
     <div className="wbToolbar">
       <div className="segmented" role="group" aria-label={t("계산 엔진", "Engine")}>
@@ -239,7 +438,7 @@ export function Workbench({
       </div>
       <button className="primary" onClick={diagnose} disabled={state !== "" || !w.head}>
         {state === "running" ? <LoaderCircle className="spin" /> : <Play />}
-        {d ? t("다시 진단", "Run again") : t("종합 진단 실행", "Run full review")}
+        {d ? t("다시 분석", "Run again") : t("분석 시작", "Start analysis")}
       </button>
       {state === "running" && (
         <button onClick={() => api("cancel/" + job.current, {})}>
@@ -269,17 +468,17 @@ export function Workbench({
         {toolbar}
         <section className="wbEmpty panel">
           <div className="wbEmptyIcon"><SquareTerminal /></div>
-          <h2>{t("분석 워크벤치", "Analysis workbench")}</h2>
+          <h2>{t("데이터로 결론과 향후 계획 만들기", "Turn data into conclusions and a plan")}</h2>
           <p>
             {t(
-              "현재 작업표 전체를 자료 품질·분포·관계·추세·집단 차이 순으로 점검하고, 해결점과 단계별 향후 계획을 만듭니다. 통계량은 선택한 R 또는 Python 엔진이 계산하며, RStudio에서 같은 계산을 재현할 스크립트를 함께 보여 줍니다.",
-              "Reviews the whole table for quality, distribution, relations, trends and group differences, then builds solutions and a phased plan. The chosen R or Python engine computes the statistics and a reproduction script is shown for RStudio.",
+              "엑셀이나 CSV를 넣고 실행하면 통계를 몰라도 읽을 수 있는 말로 무엇이 잘되고(강점) 무엇이 뒤처지는지(약점), 키울 기회와 주의할 위험을 알려 주고, 목표 수치가 있는 실행 계획을 만듭니다. 계산은 R 또는 Python이 하고, 전문가용 점검 결과와 재현 스크립트도 함께 볼 수 있습니다.",
+              "Run it on your spreadsheet to see, in plain words, what is going well, what lags, which levers to test and which risks to watch, with an action plan and targets. R or Python does the math; expert checks and scripts are one tab away.",
             )}
           </p>
           <ul className="wbSteps">
             <li><b>1</b>{t("엔진 선택", "Pick an engine")}</li>
             <li><b>2</b>{t("종합 진단 실행", "Run the review")}</li>
-            <li><b>3</b>{t("해결점과 계획 확인", "Read solutions and plan")}</li>
+            <li><b>3</b>{t("강점·약점과 실행 계획 확인", "Read strengths, weaknesses and plan")}</li>
             <li><b>4</b>{t("보고서 저장", "Save the report")}</li>
           </ul>
           {state === "running" && <p className="wbRunning" role="status"><LoaderCircle className="spin" />{t(`${engine} 엔진으로 계산하는 중입니다…`, `Computing with ${engine}…`)}</p>}
@@ -298,6 +497,23 @@ export function Workbench({
         </p>
       )}
 
+      <div className="viewTabs" role="tablist" aria-label={t("보기", "View")}>
+        {([
+          ["conclusion", t("결론과 계획", "Conclusion & plan"), Compass],
+          ["check", t("데이터 점검", "Data check"), ListChecks],
+          ["bench", t("분석 작업대", "Workbench"), SquareTerminal],
+        ] as const).map(([key, label, Icon]) => (
+          <button key={key} role="tab" aria-selected={view === key} onClick={() => setView(key)}>
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "conclusion" && ro && (
+        <Conclusion r={ro} cols={cols} t={t} polarity={polarity} setPolarity={setPolarity}
+          measures={ro.measures} network={d.network ?? []} briefCard={briefCard} />
+      )}
+      {view === "check" && (
       <section className="wbHero">
         <div className="wbScore" style={{ ["--score" as string]: d.health.score }}>
           <div className="ring" role="img" aria-label={t(`자료 준비 점수 ${d.health.score}점`, `Readiness ${d.health.score}`)}>
@@ -325,33 +541,10 @@ export function Workbench({
             );
           })}
         </div>
-        <div className="wbBrief">
-          <div className="row between">
-            <b><Sparkles />{t("로컬 AI 요약", "Local AI brief")}</b>
-            {w.localAI && (
-              <button onClick={summarize} disabled={state !== "" || stale}>
-                {state === "brief" ? <LoaderCircle className="spin" /> : <Sparkles />}
-                {brief ? t("다시 요약", "Rewrite") : t("요약 만들기", "Write brief")}
-              </button>
-            )}
-          </div>
-          {brief ? (
-            <>
-              <p className="meaning">{brief.meaning}</p>
-              <p>{brief.next}</p>
-              <small className="muted">{t("검증된 관찰 중 하나를 모델이 골랐고 다음 점검은 모델 문장입니다. 수치는 위 진단과 대조하세요.", "The model picked one verified observation; the next step is model text. Compare with the figures.")}</small>
-            </>
-          ) : (
-            <p className="muted">
-              {w.localAI
-                ? t("이 PC의 모델에 진단 항목 이름만 전달합니다. 셀 값·열 이름·수치는 보내지 않습니다.", "Only finding names go to the local model; no cells, column names or figures.")
-                : t("로컬 모델이 없어도 진단과 계획은 그대로 사용할 수 있습니다.", "The review and plan work without a local model.")}
-            </p>
-          )}
-          {briefError && <p className="wbError" role="alert">{briefError}</p>}
-        </div>
       </section>
+      )}
 
+      {view === "bench" && (
       <div className="wbGrid">
         <section className="pane scriptPane" aria-label={t("재현 스크립트", "Reproduction script")}>
           <header>
@@ -429,7 +622,10 @@ export function Workbench({
           <div className="plotBody"><Plot run={d.runs[picked]} cols={cols} t={t} /></div>
         </section>
       </div>
+      )}
 
+      {view === "check" && (
+      <>
       <section className="panel wbFindings">
         <header className="row between">
           <h2>{t("핵심 진단과 해결점", "Findings and solutions")}</h2>
@@ -461,7 +657,7 @@ export function Workbench({
 
       <section className="panel wbPlan">
         <header className="row between">
-          <h2>{t("향후 계획", "Plan")}</h2>
+          <h2>{t("자료 정리·분석 단계", "Data and analysis steps")}</h2>
           <span className="muted">{t("완료 표시는 이 화면에서만 유지됩니다.", "Checkmarks stay on this screen only.")}</span>
         </header>
         <div className="phases">
@@ -497,6 +693,8 @@ export function Workbench({
           })}
         </div>
       </section>
+      </>
+      )}
     </div>
   );
 }

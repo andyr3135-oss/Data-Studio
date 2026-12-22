@@ -247,6 +247,10 @@ async def diagnose(table, quality, req, cancel):
         elif abs(m["r"]) >= STRONG and m["p"] is not None and m["p"] < ALPHA:
             findings.append(_finding("relation", "info", "relation", [pair["x"], pair["y"]],
                                      evidence, "regression", "dxRelation"))
+            # The slope lets the plain-language readout say how much one moves with the other.
+            slope = await _engine(table, Spec(method="regression", engine=req.engine, x=pair["x"], y=pair["y"]), cancel)
+            if slope:
+                runs.append(slope)
         elif m["p"] is not None and m["p"] < ALPHA:
             findings.append(_finding("relationWeak", "info", "relation", [pair["x"], pair["y"]],
                                      evidence, "scatter", None))
@@ -330,6 +334,7 @@ async def diagnose(table, quality, req, cancel):
         "runs": runs,
         "findings": findings,
         "plan": plan(findings, bool(mapping)),
+        "network": sorted({mapping[k] for k in ("rx", "tx") if isinstance(mapping.get(k), int) and mapping[k] >= 0}),
         "thresholds": {
             "missing": MISSING_WARN, "outliers": OUTLIER_WARN, "skew": SKEW, "small": SMALL,
             "strong": STRONG, "screen": SCREEN, "redundant": REDUNDANT, "shift": SHIFT, "alpha": ALPHA,

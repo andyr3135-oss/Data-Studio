@@ -253,6 +253,38 @@ SIGNALS = {
         "거의 같은 정보를 담은 두 열이 있어 하나만 쓰는 편이 안전합니다.",
         "Two columns carry nearly the same information, so using one is safer.",
     ),
+    "bzGrowth": (
+        "핵심 지표가 최근 기간에 좋아지고 있습니다.",
+        "A key measure has improved in the recent period.",
+    ),
+    "bzDecline": (
+        "핵심 지표가 최근 기간에 나빠지고 있습니다.",
+        "A key measure has worsened in the recent period.",
+    ),
+    "bzBest": (
+        "특정 항목이 다른 항목보다 뚜렷하게 좋은 성과를 내고 있습니다.",
+        "One group clearly outperforms the others.",
+    ),
+    "bzGap": (
+        "일부 항목이 전체 평균보다 뒤처져 개선 여지가 있습니다.",
+        "Some groups lag the overall average and have room to improve.",
+    ),
+    "bzConcentration": (
+        "성과의 대부분이 한 항목에 몰려 있어 의존도가 높습니다.",
+        "Most of the total comes from a single group.",
+    ),
+    "bzVolatile": (
+        "값의 흔들림이 커서 결과를 예측하기 어렵습니다.",
+        "Values swing widely, which makes results hard to predict.",
+    ),
+    "bzLever": (
+        "한 지표가 늘 때 성과 지표도 함께 좋아지는 관계가 보입니다.",
+        "When one measure rises, an outcome measure tends to improve too.",
+    ),
+    "bzDrag": (
+        "한 지표가 늘 때 성과 지표가 나빠지는 관계가 보입니다.",
+        "When one measure rises, an outcome measure tends to worsen.",
+    ),
     "dxMasked": (
         "순위로는 강한 관계가 보이지만 극단값 때문에 선형 관계가 가려져 있습니다.",
         "Ranks show a strong relation that a few extreme values hide from the linear measure.",

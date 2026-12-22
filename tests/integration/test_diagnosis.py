@@ -64,6 +64,9 @@ def test_review_finds_quality_distribution_relation_trend_and_groups(tmp_path):
     assert all(r["engine"] == "Python" and r["version"] for r in summaries)
     relation = next(f for f in result["findings"] if f["code"] == "relation")
     assert relation["columns"] == [2, 3] and relation["evidence"]["r"] > 0.7
+    slope = next(r for r in result["runs"] if r["method"] == "regression")
+    assert slope["columns"] == [2, 3] and slope["metrics"]["slope"] > 0 and slope["metrics"]["r2"] > 0.49
+    assert result["network"] == []
     group = next(f for f in result["findings"] if f["code"] == "groups")
     assert group["evidence"]["groups"] == 3 and group["evidence"]["p"] < 0.05
     phases = [s["phase"] for s in result["plan"]]
@@ -120,7 +123,9 @@ def test_stale_revision_and_busy_rules(tmp_path):
 
 
 def test_model_statements_carry_no_figures_or_names():
-    for finding_code in ("dxFormat", "dxMissing", "dxDuplicate", "dxOutlier", "dxRelation", "dxTrendUp", "dxGroups", "dxClean"):
+    codes = [c for c in smart.SIGNALS if c.startswith(("dx", "bz"))]
+    assert {"bzGrowth", "bzDecline", "bzBest", "bzGap", "bzConcentration", "bzVolatile", "bzLever", "bzDrag"} <= set(codes)
+    for finding_code in codes:
         ko, en = smart.SIGNALS[finding_code]
         assert not any(ch.isnumeric() for ch in ko + en)
     signals = {f for f in diagnosis.PHASES} | {"saveReport", "rediagnose", "monthly"}

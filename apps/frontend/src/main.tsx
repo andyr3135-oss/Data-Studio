@@ -128,7 +128,7 @@ function App() {
     grid: t("데이터 편집", "Data editor"),
     prep: t("데이터 전처리", "Prepare data"),
     analysis: t("분석", "Analysis"),
-    workbench: t("분석 워크벤치", "Analysis workbench"),
+    workbench: t("결론과 향후 계획", "Insights & plan"),
     smart: t("스마트 AI 분석", "Smart AI analysis"),
     history: t("작업 이력", "History"),
   };
