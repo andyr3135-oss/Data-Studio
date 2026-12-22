@@ -26,6 +26,7 @@ export function Grid({
   query,
   load,
   edit,
+  busy,
   focus,
   setFocus,
   go,
@@ -36,6 +37,7 @@ export function Grid({
   query: Query;
   load: (q: Query) => void;
   edit: (kind: string, data?: Record<string, unknown>) => Promise<void>;
+  busy: boolean;
   focus: number;
   setFocus: (i: number) => void;
   go: (page: string) => void;
@@ -132,7 +134,7 @@ export function Grid({
   };
 
   return (
-    <div className="gridLayout">
+    <div className="gridLayout" inert={busy} aria-busy={busy}>
       <div className="panel gridPane">
         <div className="toolbar row wrap">
           <form

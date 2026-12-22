@@ -181,9 +181,20 @@ def main():
                     snap(p, "import-" + ext)
                     button(p, "가져오기 확정").click()
                     field = p.locator('[aria-label="측정 1"]')
+                    expect(field).to_have_value("1")
+                    # Hold the final project refresh after the updated row is visible.
+                    pending = []
+                    p.route("**/api/projects", lambda route: pending.append(route), times=1)
                     field.fill("7")
                     field.press("Enter")
                     expect(field).to_have_value("7")
+                    expect(p.locator(".gridLayout")).to_have_attribute("inert", "")
+                    until = time.monotonic() + 5
+                    while not pending and time.monotonic() < until:
+                        p.wait_for_timeout(20)
+                    assert pending, "Expected a project refresh after saving the cell"
+                    pending.pop().continue_()
+                    expect(p.locator(".gridLayout")).to_have_attribute("aria-busy", "false")
                     button(p, "평균으로 채우기").click()
                     expect(p.locator('[aria-label="측정 2"]')).to_have_value("5.0")
                     snap(p, "grid")
@@ -259,8 +270,11 @@ def main():
                 expect(sheet).to_contain_text("271.725 부족")
                 expect(sheet).not_to_contain_text("552,000")
                 button(review, "결과로 돌아가기").click()
+                expect(plans).to_have_count(1)
+                expect(panel).to_have_count(1)
                 button(p, "내보내기").click()
                 button(p.locator("dialog[open]"), "보고서 만들기").click()
+                expect(button(review, "엔지니어 상세")).to_have_attribute("aria-pressed", "true")
                 expect(review).to_contain_text("271.725 부족")
                 expect(review.locator("section")).to_have_count(7)
                 with p.expect_download() as report:
@@ -268,6 +282,16 @@ def main():
                 detailed=report.value.path().read_text(encoding="utf-8")
                 assert "7. 증설 외 운영 개선 대안" in detailed and "6. 증설 전 선행 검토 사항" in detailed
                 assert "552,000" not in detailed and "최장 구간" in detailed
+                button(review, "스마트 AI로 분석").click()
+                smart = p.locator(".content.smart")
+                expect(smart.locator(".smartEvidence")).to_contain_text("핵심 발견")
+                with p.expect_download() as notes:
+                    button(smart, "분석 메모 저장 · TXT").click()
+                text = notes.value.path().read_text(encoding="utf-8-sig")
+                assert "엔지니어 상세" in text and "552,000" not in text
+                button(smart, "이전 화면").click()
+                button(p, "보고서 만들기").click()
+                expect(sheet).to_contain_text("271.725 부족")
                 review.locator("summary").click()
                 button(review, "가정 초기화").click()
                 expect(review.locator("input").first).to_have_value("")
@@ -362,8 +386,11 @@ def main():
 
                 p.route("**/api/projects/*/import", old_import)
                 button(p, "데이터 가져오기").click()
+                # Chromium omits file-backed bytes in intercepted multipart bodies.
+                # Use an in-memory fixture so route.fetch forwards the complete CSV.
+                sample = ROOT / "examples/datasets/network-rates.csv"
                 p.locator("input[type=file]").set_input_files(
-                    ROOT / "examples/datasets/network-rates.csv"
+                    {"name": sample.name, "mimeType": "text/csv", "buffer": sample.read_bytes()}
                 )
                 expect(p.locator(".importPanel [role=status]")).to_contain_text(
                     "이전 버전"

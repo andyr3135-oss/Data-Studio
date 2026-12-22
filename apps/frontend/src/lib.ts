@@ -14,8 +14,19 @@ export type Column = {
   outliers: number;
   missing: number;
   mean: number | null;
+  distribution?: {
+    min: number;
+    median: number;
+    max: number;
+    p95: number;
+    levels?: {
+      lower: { count: number; mean: number; max: number };
+      upper: { count: number; mean: number; min: number };
+    } | null;
+  } | null;
 };
 export type Quality = {
+  hours?: { days: number; rx?: number[]; tx?: number[] } | null;
   columns: Column[];
   count: number;
   missing: number;
@@ -89,6 +100,8 @@ export type Result = {
   };
 };
 export type Workspace = Project & {
+  localAI?: boolean;
+  koreanModel?: boolean;
   trafficPatterns?: boolean;
   network?: NetworkMap | null;
   types: Record<string, string | null>;
@@ -134,6 +147,13 @@ export function num(n: number | null | undefined) {
   if (n == null || !Number.isFinite(n)) return "—";
   if (Math.abs(n) > 0 && Math.abs(n) < 0.0001) return n.toExponential(3);
   return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+}
+// A rounded percentage must not conceal which side of the target it is on.
+export function formatUsage(value: number, target: number) {
+  if (value === target) return String(target);
+  const label = num(value);
+  if (label !== num(target)) return label;
+  return (value < target ? "<" : ">") + target;
 }
 export const kinds = (t: T): Record<string, string> => ({
   number: t("숫자", "Number"),

@@ -15,7 +15,8 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (
       context.parentURL?.startsWith(root.href) &&
-      specifier.startsWith("./")
+      specifier.startsWith("./") &&
+      !specifier.endsWith(".ts")
     ) {
       const file = new URL(specifier + ".tsx", context.parentURL);
       return next(specifier + (existsSync(file) ? ".tsx" : ".ts"), context);
@@ -48,7 +49,12 @@ export const { OperationsReport, OperationsSummary, OperationsDetails } =
   await import(new URL("OperationsReport.tsx", root));
 export const { ReviewBody } = await import(new URL("LineReview.tsx", root));
 export const { Analysis } = await import(new URL("Analysis.tsx", root));
+export const { TableReadout, ResultReadout } = await import(
+  new URL("Readout.tsx", root)
+);
 export const { ReportPreview } = await import(
   new URL("ReportPreview.tsx", root)
 );
+export const { monthlyDemo } = await import(new URL("LinePortfolio.tsx", root));
+export const { GroupBars } = await import(new URL("GroupChart.tsx", root));
 hooks.deregister();

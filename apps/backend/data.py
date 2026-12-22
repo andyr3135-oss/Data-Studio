@@ -206,6 +206,49 @@ def parse(raw, name, encoding="auto", sep="auto", header="auto", sheet=""):
     )
 
 
+def split_levels(ordered):
+    """Exact one-dimensional two-means fit. Do not split equal observations."""
+    n = len(ordered)
+    if n < 10 or ordered[0] == ordered[-1]:
+        return None
+    # Minimizing within-group scatter is equivalent to maximizing the
+    # between-group scatter. Rescale for very small or very large observations.
+    scale = ordered[-1] - ordered[0]
+    average = stat.fmean((v - ordered[0]) / scale for v in ordered)
+    cumulative = 0.0
+    best = -1.0
+    cut = 0
+    for i in range(1, n):
+        cumulative += (ordered[i - 1] - ordered[0]) / scale - average
+        if ordered[i - 1] == ordered[i]:
+            continue
+        score = cumulative**2 / (i * (n - i))
+        if score > best:
+            best, cut = score, i
+    return {
+        "lower": {"count": cut, "mean": stat.fmean(ordered[:cut]), "max": ordered[cut - 1]},
+        "upper": {"count": n - cut, "mean": stat.fmean(ordered[cut:]), "min": ordered[cut]},
+    }
+
+
+def distribution(values):
+    """Full-column statistics, using the same linear interpolation as R and NumPy."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    low, remainder = divmod((len(ordered) - 1) * 95, 100)
+    p95 = ordered[low]
+    if remainder:
+        p95 += (ordered[low + 1] - p95) * (remainder / 100)
+    return {
+        "min": ordered[0],
+        "median": stat.median(ordered),
+        "max": ordered[-1],
+        "p95": p95,
+        "levels": split_levels(ordered),
+    }
+
+
 def profile(table):
     cols, rows = table["cols"], table["rows"]
     info = []
@@ -249,6 +292,7 @@ def profile(table):
                 bad=bad,
                 outliers=out,
                 mean=stat.fmean(nums) if nums and kind == "number" else None,
+                distribution=distribution(nums) if kind == "number" else None,
             )
         )
     return dict(

@@ -83,6 +83,51 @@ test("period counts separate missing months, suspect data, peaks and upgrade rev
   assert.equal(c.upgrades, 0);
   assert.equal(c.highest, undefined);
 });
+test("monthly counts, executive decisions and engineering reports agree at decimal boundaries", () => {
+  const row = (p95, peak) => ({
+    name: "B",
+    limit: 102,
+    months: [sample("2026-01", p95, peak)],
+  });
+  const atTarget = compareMonths([row(81.6, 81.6)], 80);
+  const peakOnly = compareMonths([row(60, 81.59999999999998)], 80);
+  assert.equal(periodSummary(atTarget, ["B"])[0].upgrades, 1);
+  assert.equal(periodSummary(peakOnly, ["B"])[0].peaks, 1);
+  for (const t of [ko, en]) {
+    const at = report(t, atTarget);
+    assert.ok(
+      at.executive.includes(
+        t("목표 사용률 도달", "Utilization target reached"),
+      ),
+    );
+    assert.ok(at.detailed.includes(t("증설 검토", "Review upgrade")));
+    assert.ok(at.detailed.includes("102 Mbps"));
+    const peak = report(t, peakOnly);
+    assert.ok(
+      peak.executive.includes(
+        t("혼잡 시간대 영향 확인", "Check peak impact first"),
+      ),
+    );
+    assert.ok(peak.detailed.includes(t("피크 점검", "Check peaks")));
+  }
+});
+test("both report types distinguish observations that round to the target", () => {
+  for (const [p95, label] of [
+    [81.599999, "&lt;80%"],
+    [81.6, "80%"],
+    [81.600001, "&gt;80%"],
+  ]) {
+    const data = compareMonths(
+      [{ name: "B", limit: 102, months: [sample("2026-01", p95, p95)] }],
+      80,
+    );
+    for (const t of [ko, en]) {
+      const { executive, detailed } = report(t, data);
+      assert.ok(executive.includes("(P95) " + label));
+      assert.ok(detailed.includes("P95 " + label));
+    }
+  }
+});
 test("two languages, escaped names, limited observations and no unrequested quotes", () => {
   for (const t of [ko, en]) {
     const { preview, executive, detailed } = report(t);

@@ -57,3 +57,21 @@ CSV 미리보기 호환성 수정은 기존 React 오류 경계와 기존 시험
 
 ## 2026-12-15 · 회선 증설 투자 검토
 기존 React, TypeScript와 브라우저의 HTML 저장 기능을 사용한다. 업체명은 수정 가능한 입력 예시다. A·B·C의 연습용 견적과 월 손실 절감액은 기능 시험을 위해 만든 가정이다. 외부 요금 자료, 견적서 또는 신규 의존성을 추가하지 않았다.
+
+## 2026-12-16 · 보고서 출력 검증
+앱의 실행 의존성은 그대로다. Ubuntu 개발 호스트에서 Poppler의 pdfinfo와 pdftotext로 판형·쪽 수·본문을 검사한다. 별도 교차 확인에는 설치된 LibreOfficeKit과 Poppler를 사용했다. 예시 PDF에서는 Ghostscript로 변환기가 추가한 메모를 제외했다. 이 도구들을 배포본에 넣지 않는다. 로컬 체험용 HTML에 React, React DOM, scheduler 및 Lucide React의 고지 원문을 포함했다.
+
+## 2026-12-16 · 월별 사용률과 검토 용량 판정
+기존 TypeScript 수치 계산과 React 렌더링을 사용했다. 새 의존성이나 외부 데이터를 추가하지 않았다. 갱신한 로컬 합성 체험판의 고지 원문을 설치된 패키지의 라이선스와 다시 대조했다.
+
+## 2026-12-16 · 데이터 해설과 인쇄
+
+기본 요약과 1차원 K-평균은 Python 표준 라이브러리, 화면은 기존 React·Lucide 및 브라우저의 인쇄 기능을 사용한다. 합성 체험판에 React, React DOM, scheduler 및 Lucide React의 고지 원문을 포함했다. 선택형 GGUF 해설은 사용자가 별도로 준비한 llama-cpp-python과 대화 모델을 이용한다. 해당 패키지와 네이티브 라이브러리, 모델 가중치는 프로젝트와 체험판에 포함하지 않았다. 재배포 전 각 구성 요소의 실제 버전과 모델 사용 조건을 별도로 확인한다.
+
+## 2026-12-16 · 한국어 로컬 모델 연결
+
+개발 PC에서 선택 설치한 llama-cpp-python 0.3.38의 배포 메타데이터에는 MIT가 명시되어 있다. [Qwen2.5 1.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) 모델 카드의 라이선스 표기는 Apache-2.0이다. 사용한 파일은 [Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/main/qwen2.5-1.5b-instruct-q4_k_m.gguf)이며 별도로 내려받아 Git 제외 디렉터리에 저장한다. 소스와 예제에 모델을 포함하지 않는다. 패키징 시에는 런타임과 네이티브 의존성, 모델에 대한 고지 및 재배포 조건을 다시 확인한다.
+
+## 2026-12-21 · 편집 및 보고서 검증
+
+기존 React와 Playwright 환경을 사용했다. 이번 수정에서 새 패키지나 모델을 추가하지 않았다. Chromium과 PDF 검사 도구는 개발 환경에서만 사용했다.

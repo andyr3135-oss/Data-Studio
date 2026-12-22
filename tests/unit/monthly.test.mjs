@@ -51,6 +51,44 @@ test("missing months, duplicates and suspect peaks", () => {
     /duplicateMonth/,
   );
 });
+function comparison(limit, target, p95, peak = p95) {
+  const months = [month("2026-01", rate(p95, peak))];
+  return compareMonths([{ name: "A", limit, months }], target)[0];
+}
+test("exact target percentages and whole Mbps survive decimal arithmetic and CSV export", () => {
+  for (const [limit, target, p95] of [
+    [102, 80, 81.6],
+    [102, 70, 71.4],
+    [156, 82.5, 128.7],
+    [1000, 80, 799.9999999999999],
+    [1000, 80, 800.0000000000001],
+  ]) {
+    const row = comparison(limit, target, p95);
+    assert.equal(row.atTarget, true);
+    assert.equal(row.decision, "upgrade");
+    assert.equal(row.required, limit);
+    assert.equal(row.use, target);
+    assert.equal(
+      comparisonCSV([[row.use, row.required]]),
+      `\ufeff"${target}","${limit}"`,
+    );
+  }
+});
+test("real differences on either side of the target remain measurable", () => {
+  const below = comparison(102, 80, 81.599999);
+  assert.equal(below.atTarget, false);
+  assert.ok(below.use < 80);
+  assert.equal(below.decision, "hold");
+  assert.equal(comparison(102, 80, 70, 81.6).decision, "peaks");
+  const above = comparison(102, 80, 81.600001);
+  assert.ok(above.use > 80);
+  assert.equal(above.required, 103);
+  assert.equal(above.decision, "upgrade");
+  const suspect = comparison(102, 80, 81.6, 103);
+  assert.equal(suspect.atTarget, true);
+  assert.equal(suspect.decision, "check");
+  assert.throws(() => comparison(102, 0, 81.6), /settings/);
+});
 test("quote fields, escape spreadsheet formulas, preserve signed numbers", () => {
   assert.equal(
     comparisonCSV([["=1+2", 'a,"b', -5, null]]),

@@ -3,6 +3,7 @@ import { Download, ChartNoAxesCombined } from "lucide-react";
 import {
   api,
   errors,
+  formatUsage,
   num,
   save,
   type T,
@@ -26,7 +27,7 @@ const blank = (): Link[] =>
     limit: "",
     files: [],
   }));
-function demo(index: number) {
+export function monthlyDemo(index: number) {
   return [1, 2].map((month) => {
     const rows = ["측정 시각,수신 (Mbps),송신 (Mbps)"];
     for (let h = 0; h < 48; h++) {
@@ -145,7 +146,7 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
     await work(async (progress) => {
       const next = index < 0 ? blank() : [...links];
       for (const i of index < 0 ? [0, 1, 2] : [index]) {
-        const incoming = index < 0 ? demo(i) : files;
+        const incoming = index < 0 ? monthlyDemo(i) : files;
         const line = next[i];
         const sources = [...line.files];
         progress(line.name);
@@ -520,12 +521,12 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
                 <small>
                   {t("목표 이상 · P95", "At or above target · P95")}
                 </small>
-                <strong>{latest.filter((x) => x.use >= +target).length}</strong>
+                <strong>{latest.filter((x) => x.atTarget).length}</strong>
               </div>
               <div>
                 <small>{t("최고 사용률 · P95", "Highest use · P95")}</small>
                 <strong>
-                  {latest[0].name} · {num(latest[0].use)}%
+                  {latest[0].name} · {formatUsage(latest[0].use, +target)}%
                 </strong>
               </div>
             </div>
@@ -545,10 +546,14 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
                         <td
                           key={j}
                           className={
-                            j === 6 && shown[i].use >= +target ? "overRate" : ""
+                            j === 6 && shown[i].atTarget ? "overRate" : ""
                           }
                         >
-                          {typeof v === "string" ? v : num(v)}
+                          {j === 6
+                            ? formatUsage(shown[i].use, +target)
+                            : typeof v === "string"
+                              ? v
+                              : num(v)}
                         </td>
                       ))}
                     </tr>

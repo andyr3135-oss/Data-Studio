@@ -2,6 +2,7 @@ import json
 import sqlite3
 from contextlib import contextmanager, closing
 from .data import profile, require
+from .patterns import hourly_profile
 
 
 def dump(v):
@@ -46,8 +47,15 @@ def revision(c, pid, rid):
     return r
 
 
-def commit(c, pid, parent, table, op, raw=None):
+def table_quality(table):
     q = profile(table)
+    if table.get("network"):
+        q["hours"] = hourly_profile(table)
+    return q
+
+
+def commit(c, pid, parent, table, op, raw=None):
+    q = table_quality(table)
     cur = c.execute(
         "INSERT INTO revision(pid,parent,operation,data,quality,original) VALUES (?,?,?,?,?,?)",
         (pid, parent, dump(op), dump(table), dump(q), raw),

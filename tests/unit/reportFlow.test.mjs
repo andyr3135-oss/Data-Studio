@@ -58,6 +58,9 @@ test("report action follows an analysis, above the graph, with a financial previ
       output.indexOf("reportButton") < output.indexOf('class="explain"'),
     );
     const dialog = output.match(/<dialog[\s\S]*?<\/dialog>/)[0];
+    assert.ok(dialog.includes(t("인쇄 · PDF", "Print · PDF")));
+    assert.ok(dialog.includes(t("PDF로 저장", "Save as PDF")));
+    assert.doesNotMatch(dialog, /modelAnswer|resultReadout/);
     assert.ok(dialog.includes(t("HTML 저장", "Save HTML")));
     assert.match(dialog, /#34/);
     assert.match(dialog, /class="investment"/);
@@ -87,6 +90,8 @@ test("summary and detail HTML use only the selected body and the same assumption
         budget: exampleBudget(),
       });
       const html = reportDocument(t, "Report", body, executive);
+      assert.match(html, /@page\s*\{\s*size:\s*210mm 297mm;/);
+      assert.doesNotMatch(body, /<\/small><strong>/);
       if (executive) {
         assert.match(html, /1,086,000/);
         assert.ok(html.includes(t("예상 순편익", "Expected net benefit")));
@@ -139,4 +144,8 @@ test("invalid preview disables export while keeping the error in reach", () => {
   });
   assert.match(html, /role="alert">Check input/);
   assert.match(html, /<button type="button" class="primary" disabled/);
+  assert.match(
+    html,
+    /<button type="button" disabled="">[^]*?Print · PDF<\/button>/,
+  );
 });

@@ -1,11 +1,11 @@
 """Capture real Data Studio controls using only the reviewed synthetic fixture."""
 
-from hashlib import sha256
-from pathlib import Path
 import re
 import struct
 import sys
 import zlib
+from hashlib import sha256
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -37,7 +37,7 @@ PRIVATE = re.compile(
     r"|(?:/home/|/Users/|[a-z]:[\\/]Users[\\/])|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)"
     r"|password|bearer|secret|credential|token|api[ _-]?key|private key|access="
     r"|비밀번호|인증키|\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b|[a-z0-9_-]{32,}",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -73,6 +73,65 @@ def check_text(text, secret):
         raise ValueError("Sensitive content suspected")
 
 
+# The same checks apply to server-rendered examples and real browser downloads.
+FINANCIAL = ("가상 견적", "순편익", "월요금", "총비용", "Fictional quotes", "Net benefit",
+             "Upfront", "2,208,000", "552,000", "1,086,000", "2,246,000", "1,674,000",
+             "82,000", "66,000", "89,000", "240,000", "55,000", "110,000", "90,000")
+REPORTS = {
+    "capacity-executive-summary.html": (
+        ("1,253 Mbps", "+552,000", "2,208,000", "37,000"),
+        ("최장 구간", "운영 개선 대안", "Longest run", "Operational alternatives"),
+    ),
+    "capacity-engineering-report.html": (("1,253 Mbps", "371", "7. "), FINANCIAL),
+    "operations-executive-2026-02.html": (
+        ("2026-02", "544 Mbps", "+1,086,000", "43.5%"),
+        ("2026-01", "월별 운영 상세", "Monthly operations"),
+    ),
+    "operations-engineering-2026-01_2026-02.html": (
+        ("2026-01", "2026-02", "544 Mbps", "+47.4576%"), FINANCIAL,
+    ),
+    "operations-engineering-2026-01.html": (("2026-01",), (*FINANCIAL, "2026-02")),
+}
+
+
+def check_report(html, secret, filename, lang="ko"):
+    required, excluded = REPORTS[filename]
+    if "executive" in filename:
+        label = "가상 견적" if lang == "ko" else "Fictional quotes"
+    elif filename.startswith("capacity"):
+        label = "최장 구간" if lang == "ko" else "Longest run"
+    else:
+        label = "피크 시각" if lang == "ko" else "Peak at"
+    if (secret in html or "default-src 'none'" not in html
+            or re.search(r"<(?:script|input|button|form|iframe|img|object)\b", html, re.IGNORECASE)):
+        raise ValueError("Unexpected content in offline report")
+    _, tag, body = html.partition("<body ")
+    if not tag or not body.endswith("</body></html>"):
+        raise ValueError("Incomplete report")
+    if f'<html lang="{lang}">' not in html or label not in body:
+        raise ValueError("Incorrect report language or type")
+    check_text(body, secret)
+    if any(value not in body for value in required) or any(value in body for value in excluded):
+        raise ValueError("Incorrect report scope")
+
+
+def print_summary(context, html, output):
+    # Print the downloaded document on its own, without the application shell.
+    sheet = context.new_page()
+    try:
+        sheet.route("**/*", lambda route: route.abort())
+        sheet.emulate_media(media="print")
+        # A4 minus the two 12 mm margins at 96 CSS pixels per inch.
+        sheet.set_viewport_size({"width": 703, "height": 1032})
+        sheet.set_content(html)
+        sheet.evaluate("document.fonts.ready")
+        if sheet.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
+            raise ValueError("Summary exceeds printable width")
+        sheet.pdf(path=output, prefer_css_page_size=True, print_background=True)
+    finally:
+        sheet.close()
+
+
 def capture(page, entry, output):
     origin, secret = entry.split("#access=")
     errors = []
@@ -98,8 +157,34 @@ def capture(page, entry, output):
     def nav(name):
         click(name, page.locator("aside.rail"))
 
+    def export(dialog, filename):
+        expect(dialog.get_by_role("button", name="인쇄 · PDF", exact=True)).to_be_enabled()
+        title = dialog.locator(".reportSheet > h2").inner_html()
+        preview = dialog.locator(".reportSheet > div").inner_html()
+        with page.expect_download() as event:
+            click("HTML 저장", dialog)
+        download = event.value
+        try:
+            if download.suggested_filename != filename:
+                raise ValueError("Unexpected report name")
+            html = download.path().read_text(encoding="utf-8")
+            check_report(html, secret, filename)
+            if not html.endswith(f"<h1>{title}</h1>{preview}</body></html>"):
+                raise ValueError("Export differs from preview")
+            return html
+        finally:
+            download.delete()
+
+    def apply_quotes(dialog):
+        quotes = dialog.locator(".reportSettings").first
+        quotes.locator("summary").click()
+        click("가상 견적 3개로 연습", quotes)
+        quotes.locator("summary").click()
+
     def snap(name, anchor=None):
-        expect(page.locator(".busy, .toast, .connect, dialog[open]:not(.reportDialog)")).to_have_count(0)
+        expect(page.locator(".busy, .toast, .connect, dialog[open]:not(.reportDialog)")).to_have_count(
+            0, timeout=10000
+        )
         showing_report = name in ("review", "operations", "investment")
         expect(page.locator(".reportDialog[open]")).to_have_count(int(showing_report))
         page.mouse.move(1, 1)
@@ -145,18 +230,16 @@ def capture(page, entry, output):
     expect(preview).to_contain_text("544 Mbps")
     expect(preview.locator("article").last.locator("section")).to_have_count(6)
     snap("operations")
+    click("경영진 요약", report)
+    apply_quotes(report)
+    expect(preview.locator(".bestQuote")).to_contain_text("C")
+    export(report, "operations-executive-2026-02.html")
+    click("엔지니어 상세", report)
+    export(report, "operations-engineering-2026-01_2026-02.html")
     report.get_by_label("표시 월").select_option(label="2026-01")
     expect(preview.locator("article").last.locator("section")).to_have_count(3)
     expect(preview).not_to_contain_text("2026-02")
-    with page.expect_download() as event:
-        click("HTML 저장", report)
-    download = event.value
-    if download.suggested_filename != "operations-engineering-2026-01.html":
-        raise ValueError("Unexpected report name")
-    html = download.path().read_text(encoding="utf-8")
-    if "네트워크 종합 운영 보고서" not in html or "2026-02" in html or secret in html:
-        raise ValueError("Unexpected report content")
-    download.delete()
+    export(report, "operations-engineering-2026-01.html")
     click("결과로 돌아가기", report)
     expect(panel.locator("dialog")).to_have_count(0)
     expect(panel.get_by_label("표시 월")).to_have_value("2026-01")
@@ -175,6 +258,16 @@ def capture(page, entry, output):
     click("가져오기 확정")
     expect(page.locator(".gridPane")).to_be_visible()
     expect(page.locator(".viewTitle")).to_contain_text("336")
+    reading = page.locator(".readout")
+    expect(reading.locator(".readoutLead")).to_contain_text("871 Mbps")
+    hours = reading.locator(".hourChart")
+    expect(hours.locator(".hourBars button")).to_have_count(24)
+    expect(hours.locator("output")).to_contain_text("16:00 – 17:00 · 784.6286 Mbps")
+    click("송신", hours)
+    expect(hours.locator("output")).to_contain_text("02:00 – 03:00 · 308.8214 Mbps")
+    hours.locator(".hourBars button").nth(2).press("ArrowRight")
+    expect(hours.locator("output")).to_contain_text("03:00 – 04:00")
+    click("수신", hours)
     snap("grid")
     nav("데이터 전처리")
     expect(page.locator(".inspector h3")).to_have_text("전처리")
@@ -185,6 +278,7 @@ def capture(page, entry, output):
     click("분석 실행", page.locator(".controls"))
     expect(page.locator(".chart canvas").first).to_be_visible(timeout=30000)
     expect(page.locator(".result > .explain")).to_contain_text("871")
+    expect(page.locator(".resultReadout")).to_contain_text("87.1%")
     snap("analysis")
     traffic = page.locator(".trafficReview")
     expect(traffic).to_contain_text("15:00, 16:00")
@@ -192,21 +286,24 @@ def capture(page, entry, output):
     click("보고서 만들기", page.locator(".resultHeader"))
     review = page.get_by_role("dialog", name="보고서 미리보기")
     expect(review.locator(".investment")).to_have_count(1)
-    quotes = review.locator(".reportSettings").first
-    quotes.locator("summary").click()
-    click("가상 견적 3개로 연습", quotes)
-    quotes.locator("summary").click()
+    apply_quotes(review)
+    assumptions = review.locator(".reportSettings").last
+    assumptions.locator("summary").click()
+    for field, value in zip(assumptions.locator("input").all(), ["15", "12", "500", "750"], strict=True):
+        field.fill(value)
+    assumptions.locator("summary").click()
     expect(review.locator(".reportSheet")).to_contain_text("+552,000")
     expect(review.locator(".bestQuote")).to_contain_text("B")
     snap("investment")
+    summary = export(review, "capacity-executive-summary.html")
+    print_summary(page.context, summary, output / "summary.pdf")
     click("엔지니어 상세", review)
     review.locator("summary").click()
-    for field, value in zip(review.locator("input").all(), ["15", "12", "500", "750"], strict=True):
-        field.fill(value)
     expect(review.locator("section")).to_have_count(7)
     expect(review).to_contain_text("1,253 Mbps")
     expect(review.locator(".reportSheet")).not_to_contain_text("552,000")
     snap("review")
+    export(review, "capacity-engineering-report.html")
     click("결과로 돌아가기", review)
     plans = page.locator(".result .contracts:not(.lineReview)")
     plans.locator("summary").click()
@@ -231,7 +328,7 @@ def run(build, output):
             browser = pw.chromium.launch()
             try:
                 context = browser.new_context(
-                    viewport=dict(width=SIZE[0], height=SIZE[1]), device_scale_factor=1,
+                    viewport={"width": SIZE[0], "height": SIZE[1]}, device_scale_factor=1,
                     locale="ko-KR", timezone_id="Asia/Seoul", color_scheme="light",
                     service_workers="block", accept_downloads=True,
                 )
@@ -243,7 +340,7 @@ def run(build, output):
 if __name__ == "__main__":
     try:
         run(Path(sys.argv[1]), Path(sys.argv[2]))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         # Playwright exceptions and call logs can contain the launch token.
         print("Capture stopped", type(exc).__name__, file=sys.stderr)
         sys.exit(77 if isinstance(exc, PermissionError) else 1)

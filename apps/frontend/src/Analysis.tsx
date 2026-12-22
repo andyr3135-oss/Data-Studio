@@ -1,4 +1,6 @@
 import { ReportButton, ReportPreview } from "./ReportPreview";
+import { SmartLink } from "./SmartLink";
+import { ResultReadout } from "./Readout";
 import { LineReview } from "./LineReview";
 import { TrafficReview } from "./TrafficReview";
 import rCode from "../../../engines/r/analyze.R?raw";
@@ -36,6 +38,7 @@ type Props = {
   save: (fmt: string, id: number) => void;
   r: boolean;
   focus: number;
+  suggestion?: Pick<Spec, "method" | "x" | "y">;
   go: (page: string) => void;
 };
 export function Analysis({
@@ -50,21 +53,24 @@ export function Analysis({
   save,
   r,
   focus,
+  suggestion,
   go,
 }: Props) {
   const numeric = w.quality.columns
     .map((c, i) => (c.kind === "number" ? i : -1))
     .filter((i) => i >= 0);
   const map = w.network;
-  const x = map
-    ? focus === map.tx || focus === map.rx
-      ? focus
-      : map.rx >= 0
-        ? map.rx
-        : map.tx
-    : numeric.includes(focus)
-      ? focus
-      : (numeric[0] ?? 0);
+  const x =
+    suggestion?.x ??
+    (map
+      ? focus === map.tx || focus === map.rx
+        ? focus
+        : map.rx >= 0
+          ? map.rx
+          : map.tx
+      : numeric.includes(focus)
+        ? focus
+        : (numeric[0] ?? 0));
   const mappedUnit = (i: number) =>
     map && i === map.rx
       ? map.rxUnit
@@ -76,10 +82,10 @@ export function Analysis({
     !!map || (map === undefined && /traffic|mbps|gbps|트래픽/i.test(w.cols[x]));
   const [spec, set] = useState<Spec>(
     (record?.revision === w.head ? record?.result.spec : undefined) ?? {
-      method: traffic ? "capacity" : "summary",
+      method: suggestion?.method ?? (traffic ? "capacity" : "summary"),
       engine: r ? "R" : "Python",
       x,
-      y: numeric.find((a) => a !== x) ?? 0,
+      y: suggestion?.y ?? numeric.find((a) => a !== x) ?? 0,
       limit: 1000,
       target: 80,
       unit: mappedUnit(x) ?? (/gbps/i.test(w.cols[x]) ? "Gbps" : "Mbps"),
@@ -308,7 +314,7 @@ export function Analysis({
       </form>
       {record ? (
         <ResultView
-          {...{ t, dark, record, save, reporting, setReporting, analyzing }}
+          {...{ w, t, dark, record, save, reporting, setReporting, analyzing }}
           current={w.head}
           changed={Object.keys(spec).some(
             (k) =>
@@ -358,6 +364,7 @@ export function Analysis({
 }
 
 function ResultView({
+  w,
   t,
   dark,
   record,
@@ -368,7 +375,7 @@ function ResultView({
   reporting,
   setReporting,
   analyzing,
-}: Pick<Props, "reporting" | "setReporting" | "analyzing"> & {
+}: Pick<Props, "w" | "reporting" | "setReporting" | "analyzing"> & {
   t: T;
   dark: boolean;
   record: Result;
@@ -587,6 +594,11 @@ function ResultView({
               {t("전문가", "Expert")}
             </button>
           </div>
+          <SmartLink
+            t={t}
+            source={{ kind: "result", record }}
+            disabled={analyzing}
+          />
           <ReportButton
             t={t}
             disabled={analyzing}
@@ -597,6 +609,7 @@ function ResultView({
       {metadata}
       {warning && <p className="warn">{warning}</p>}
       <p className="explain">{explanation}</p>
+      <ResultReadout {...{ w, t, record }} />
       {b.delta != null && b.low != null && b.high != null && (
         <p className="note">
           {b.low <= 0 && b.high >= 0
@@ -644,7 +657,7 @@ function ResultView({
       )}
       {m === "capacity" ? (
         <LineReview
-          key={record.id}
+          key={`review-${record.id}`}
           {...{ t, record, warning, analyzing }}
           open={reporting}
           onOpen={setReporting}
@@ -654,6 +667,7 @@ function ResultView({
           <ReportPreview
             t={t}
             close={() => setReporting(false)}
+            source={{ kind: "result", record }}
             title={methods(t)[m]}
             filename={"analysis-" + record.id + ".html"}
             warning={warning}
@@ -701,7 +715,7 @@ function ResultView({
       )}
       {a.traffic && (
         <TrafficReview
-          key={record.id}
+          key={`traffic-${record.id}`}
           data={a.traffic}
           primary={a.variables[0]}
           t={t}

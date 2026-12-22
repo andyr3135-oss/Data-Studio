@@ -4,7 +4,7 @@ import itertools
 from collections import Counter, defaultdict
 from statistics import fmean
 
-from .data import date
+from .data import date, number
 
 
 def timeline(table, col):
@@ -18,6 +18,32 @@ def timeline(table, col):
         return [], None, "invalidTime"
     # Conservative grouping: never bridge a gap longer than the shortest step.
     return moments, min(steps), "irregular" if len(steps) > 1 else "regular"
+
+
+def hourly_profile(table):
+    """Only compare complete, equally sampled days. Retain the original rate units."""
+    mapping = table.get("network")
+    if not mapping or mapping["time"] < 0 or len(table["rows"]) < 48:
+        return None
+    moments, step, status = timeline(table, mapping["time"])
+    if status != "regular" or not step or 3600 % step:
+        return None
+    days = len({m.date() for m in moments})
+    if days < 2 or len(moments) != days * (86400 / step):
+        return None
+    overview = {"days": days}
+    for direction in ("rx", "tx"):
+        index = mapping[direction]
+        if index < 0:
+            continue
+        by_hour = [[] for _ in range(24)]
+        for row, stamp in zip(table["rows"], moments):
+            value = number(row[index])
+            if value is None or value < 0:
+                return None
+            by_hour[stamp.hour].append(value)
+        overview[direction] = [fmean(samples) for samples in by_hour]
+    return overview
 
 
 def change(previous, current):

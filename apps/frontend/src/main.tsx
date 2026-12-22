@@ -35,9 +35,14 @@ import {
   Database,
   LoaderCircle,
   CheckCircle2,
+  Sparkles,
 } from "lucide-react";
+import { SmartContext, type Source } from "./SmartLink";
+import { SmartDesk } from "./SmartDesk";
 import { Home, Projects } from "./Home";
 import { Grid } from "./Grid";
+import { TableReadout } from "./Readout";
+import { startingColumn } from "./readoutText";
 import { Importer } from "./Import";
 import { Analysis } from "./Analysis";
 import { ReportButton } from "./ReportPreview";
@@ -111,6 +116,9 @@ function App() {
   const [newName, name] = useState(""),
     [description, describe] = useState("");
   const working = useRef(false);
+  const [smart, inspect] = useState<Source | null>(null);
+  const [suggestion, suggest] = useState<Pick<Spec, "method" | "x" | "y">>();
+  const active = smart ? "smart" : page;
   const actions: Record<string, string> = {
     home: t("홈", "Home"),
     projects: t("프로젝트", "Projects"),
@@ -118,9 +126,11 @@ function App() {
     grid: t("데이터 편집", "Data editor"),
     prep: t("데이터 전처리", "Prepare data"),
     analysis: t("분석", "Analysis"),
+    smart: t("스마트 AI 분석", "Smart AI analysis"),
     history: t("작업 이력", "History"),
   };
-  const projectPage = !["home", "projects"].includes(page) && w;
+  const projectPage =
+    !["home", "projects"].includes(active) && smart?.kind !== "monthly" && w;
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.theme = dark ? "dark" : "light";
@@ -182,6 +192,17 @@ function App() {
   }
   function go(s: string) {
     dialog("");
+    if (s === "smart") {
+      if (!smart)
+        inspect(
+          page === "analysis" && record
+            ? { kind: "result", record }
+            : { kind: "table" },
+        );
+      return;
+    }
+    inspect(null);
+    suggest(undefined);
     if (s === "import") {
       setFile(null);
       if (!w) {
@@ -207,7 +228,7 @@ function App() {
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "z" &&
         w &&
-        ["grid", "prep"].includes(page) &&
+        ["grid", "prep"].includes(active) &&
         !(e.target instanceof HTMLInputElement)
       ) {
         e.preventDefault();
@@ -232,17 +253,8 @@ function App() {
     workspace(project);
     search(q);
     if (reset) {
-      select(
-        Math.max(
-          0,
-          project.network
-            ? project.network.rx >= 0
-              ? project.network.rx
-              : project.network.tx
-            : (project.quality?.columns.findIndex((c) => c.kind === "number") ??
-                0),
-        ),
-      );
+      suggest(undefined);
+      select(project.head ? startingColumn(project) : 0);
       result(null);
       setFile(null);
     } else if (project.head && focus >= project.cols.length) select(0);
@@ -252,6 +264,7 @@ function App() {
     run(t("열고 있습니다", "Opening"), async () => {
       const a = await load(id, clean, true);
       dialog("");
+      inspect(null);
       setPage(a.head ? "grid" : "import");
     });
   async function make(n: string, d: string) {
@@ -263,6 +276,7 @@ function App() {
     run(t("만드는 중", "Creating"), async () => {
       const id = await make(newName, description);
       await load(id, clean, true);
+      inspect(null);
       setFile(pending);
       dialog("");
       setPage("import");
@@ -348,8 +362,9 @@ function App() {
       <button
         key={s}
         title={actions[s]}
-        className={"nav " + (page === s ? "current" : "")}
-        aria-current={page === s ? "page" : undefined}
+        aria-label={actions[s]}
+        className={"nav " + (active === s ? "current" : "")}
+        aria-current={active === s ? "page" : undefined}
         onClick={() => go(s)}
       >
         {icon}
@@ -359,7 +374,9 @@ function App() {
   }
   const commands = [
     ...Object.entries(actions)
-      .filter(([k]) => w?.head || ["home", "projects", "import"].includes(k))
+      .filter(
+        ([k]) => w?.head || ["home", "projects", "import", "smart"].includes(k),
+      )
       .map(([k, label]) => ({ label, fn: () => go(k) })),
     { label: t("새 프로젝트", "New project"), fn: () => create() },
     ...list.map((p) => ({ label: p.name, fn: () => open(p.id) })),
@@ -423,15 +440,18 @@ function App() {
           {nav("projects", <Folders />)}
           {nav("import", <FileUp />)}
         </div>
-        {w?.head ? (
-          <div className="group">
-            <div className="caps">ANALYTICS</div>
-            {nav("grid", <Table2 />)}
-            {nav("prep", <SlidersHorizontal />)}
-            {nav("analysis", <ChartNoAxesCombined />)}
-            {nav("history", <History />)}
-          </div>
-        ) : null}
+        <div className="group">
+          <div className="caps">ANALYTICS</div>
+          {w?.head ? (
+            <>
+              {nav("grid", <Table2 />)}
+              {nav("prep", <SlidersHorizontal />)}
+              {nav("analysis", <ChartNoAxesCombined />)}
+            </>
+          ) : null}
+          {nav("smart", <Sparkles />)}
+          {w?.head ? nav("history", <History />) : null}
+        </div>
         <div className="group recent">
           <div className="caps">
             {t("최근 프로젝트", "RECENT PROJECTS")}
@@ -493,7 +513,7 @@ function App() {
               <ChevronRight />
             </>
           ) : null}
-          <b>{actions[page]}</b>
+          <b>{actions[active]}</b>
           <div className="spacer" />
           <button className="command" onClick={palette}>
             <Search />
@@ -514,185 +534,233 @@ function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
-        <div className={"content " + page}>
-          {page === "home" ? (
-            <Home
-              {...{ list, t, open, remove, go, sample, r }}
-              create={() => create()}
-              pick={create}
-            />
-          ) : page === "projects" ? (
-            <>
-              <div className="row between heroTitle">
-                <h1>{actions.projects}</h1>
-                <button className="primary" onClick={() => create()}>
-                  <FolderPlus />
-                  {t("새 프로젝트", "New project")}
-                </button>
-              </div>
-              <Projects {...{ list, t, open, remove }} />
-            </>
-          ) : (
-            w && (
+        {smart && (
+          <SmartDesk
+            key={w?.id ?? "empty"}
+            {...{ t, w, list, focus, go }}
+            initial={smart}
+            back={() => inspect(null)}
+            chooseProject={(id) =>
+              run(t("열고 있습니다", "Opening"), async () => {
+                await load(id, clean, true);
+                setPage("projects");
+                inspect({ kind: "table" });
+              })
+            }
+            showResult={(item) => {
+              suggest(undefined);
+              result(item);
+              setPage("analysis");
+              inspect(null);
+            }}
+            recommend={(index, method, y) => {
+              select(index);
+              result(null);
+              suggest({ method, x: index, y: y ?? (index === 0 ? 1 : 0) });
+              setPage("analysis");
+              inspect(null);
+            }}
+            viewColumn={(index, destination) => {
+              select(index);
+              go(destination);
+            }}
+          />
+        )}
+        <SmartContext.Provider value={inspect}>
+          <div hidden={!!smart} className={"content " + page}>
+            {page === "home" ? (
+              <Home
+                {...{ list, t, open, remove, go, sample, r }}
+                create={() => create()}
+                pick={create}
+              />
+            ) : page === "projects" ? (
               <>
-                <div className="row between wrap viewTitle">
-                  <div>
-                    <h1>{w.name}</h1>
-                    <div className="row meta">
-                      <CheckCircle2 />
-                      {t("자동 저장", "Autosaved")}
+                <div className="row between heroTitle">
+                  <h1>{actions.projects}</h1>
+                  <button className="primary" onClick={() => create()}>
+                    <FolderPlus />
+                    {t("새 프로젝트", "New project")}
+                  </button>
+                </div>
+                <Projects {...{ list, t, open, remove }} />
+              </>
+            ) : (
+              w && (
+                <>
+                  <div className="row between wrap viewTitle">
+                    <div>
+                      <h1>{w.name}</h1>
+                      <div className="row meta">
+                        <CheckCircle2 />
+                        {t("자동 저장", "Autosaved")}
+                        {w.head > 0 && (
+                          <span>
+                            · v{w.head}　{num(w.quality.count)}{" "}
+                            {t("행", "rows")} × {w.cols.length}{" "}
+                            {t("열", "columns")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="row wrap">
+                      {page !== "import" && (
+                        <button onClick={() => go("import")}>
+                          <FileUp />
+                          {actions.import}
+                        </button>
+                      )}
                       {w.head > 0 && (
-                        <span>
-                          · v{w.head}　{num(w.quality.count)} {t("행", "rows")}{" "}
-                          × {w.cols.length} {t("열", "columns")}
-                        </span>
+                        <>
+                          <button onClick={() => dialog("export")}>
+                            <Download />
+                            {t("내보내기", "Export")}
+                          </button>
+                          {page !== "analysis" ? (
+                            <button
+                              className="primary"
+                              onClick={() => go("analysis")}
+                            >
+                              <ChartNoAxesCombined />
+                              {t("분석하기", "Analyze")}
+                            </button>
+                          ) : (
+                            <button onClick={() => go("grid")}>
+                              <Table2 />
+                              {actions.grid}
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
-                  <div className="row wrap">
-                    {page !== "import" && (
-                      <button onClick={() => go("import")}>
-                        <FileUp />
-                        {actions.import}
-                      </button>
-                    )}
-                    {w.head > 0 && (
-                      <>
-                        <button onClick={() => dialog("export")}>
-                          <Download />
-                          {t("내보내기", "Export")}
-                        </button>
-                        {page !== "analysis" ? (
-                          <button
-                            className="primary"
-                            onClick={() => go("analysis")}
-                          >
-                            <ChartNoAxesCombined />
-                            {t("분석하기", "Analyze")}
-                          </button>
-                        ) : (
-                          <button onClick={() => go("grid")}>
-                            <Table2 />
-                            {actions.grid}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-                {page === "import" && (
-                  <Importer
-                    key={file?.name ?? "empty"}
-                    {...{ w, t }}
-                    f={file}
-                    pick={setFile}
-                    done={() =>
-                      run(t("저장 중", "Saving"), async () => {
-                        await load(w.id, clean, true);
-                        await refresh();
-                        setPage("grid");
-                      })
-                    }
-                  />
-                )}
-                {w.head > 0 && (
-                  <>
-                    {["grid", "prep"].includes(page) && (
-                      <Grid
-                        {...{ w, t, query, focus, edit, go }}
-                        prep={page === "prep"}
-                        setFocus={select}
-                        load={(q) =>
-                          run(t("조회 중", "Loading"), async () => {
-                            await load(w.id, q);
-                          })
-                        }
-                      />
-                    )}
-                    {page === "analysis" && (
-                      <Analysis
-                        key={w.id}
-                        {...{ w, t, dark, record, r, focus, go, start }}
-                        save={download}
-                        reporting={modal === "report"}
-                        setReporting={(show) => dialog(show ? "report" : "")}
-                        analyzing={!!job}
-                      />
-                    )}
-                    {page === "history" && (
-                      <div className="historyPanels">
-                        <section className="panel pad">
-                          <h2>{t("최근 분석 50건", "Latest 50 analyses")}</h2>
-                          {!w.history.length && (
-                            <p>
-                              {t(
-                                "분석을 실행하면 여기에 기록됩니다.",
-                                "Run an analysis to see its history.",
-                              )}
-                            </p>
-                          )}
-                          {w.history.map((h) => (
-                            <button
-                              className="entry"
-                              key={h.id}
-                              onClick={() => {
-                                result(h);
-                                setPage("analysis");
-                              }}
-                            >
-                              <div>
-                                <b>{methods(t)[h.result.spec.method]}</b>
-                                <small>
-                                  {h.result.variables.join(", ")} · v
-                                  {h.revision} · {h.result.engine} · {h.created}{" "}
-                                  UTC
-                                </small>
-                              </div>
-                              <ChevronRight />
-                            </button>
-                          ))}
-                        </section>
-                        <section className="panel pad">
-                          <h2>
-                            {t(
-                              "최근 데이터 버전 100개",
-                              "Latest 100 data versions",
+                  {page === "import" && (
+                    <Importer
+                      key={file?.name ?? "empty"}
+                      {...{ w, t }}
+                      f={file}
+                      pick={setFile}
+                      done={() =>
+                        run(t("저장 중", "Saving"), async () => {
+                          await load(w.id, clean, true);
+                          await refresh();
+                          setPage("grid");
+                        })
+                      }
+                    />
+                  )}
+                  {w.head > 0 && (
+                    <>
+                      {page === "grid" && (
+                        <TableReadout
+                          key={w.id}
+                          {...{ w, t, focus, select, go }}
+                        />
+                      )}
+                      {["grid", "prep"].includes(page) && (
+                        <Grid
+                          {...{ w, t, query, focus, edit, go }}
+                          busy={!!busy}
+                          prep={page === "prep"}
+                          setFocus={select}
+                          load={(q) =>
+                            run(t("조회 중", "Loading"), async () => {
+                              await load(w.id, q);
+                            })
+                          }
+                        />
+                      )}
+                      {page === "analysis" && (
+                        <Analysis
+                          key={[
+                            w.id,
+                            suggestion?.method,
+                            suggestion?.x,
+                            suggestion?.y,
+                          ].join("-")}
+                          suggestion={suggestion}
+                          {...{ w, t, dark, record, r, focus, go, start }}
+                          save={download}
+                          reporting={modal === "report"}
+                          setReporting={(show) => dialog(show ? "report" : "")}
+                          analyzing={!!job}
+                        />
+                      )}
+                      {page === "history" && (
+                        <div className="historyPanels">
+                          <section className="panel pad">
+                            <h2>{t("최근 분석 50건", "Latest 50 analyses")}</h2>
+                            {!w.history.length && (
+                              <p>
+                                {t(
+                                  "분석을 실행하면 여기에 기록됩니다.",
+                                  "Run an analysis to see its history.",
+                                )}
+                              </p>
                             )}
-                          </h2>
-                          {w.steps.map((s) => (
-                            <button
-                              className="entry"
-                              key={s.id}
-                              disabled={s.id === w.head}
-                              onClick={() =>
-                                confirm(
-                                  t(
-                                    "이 버전으로 복원할까요?",
-                                    "Restore this revision?",
-                                  ),
-                                ) && edit("restore", { row: s.id })
-                              }
-                            >
-                              <div>
-                                v{s.id}　
-                                {s.op.file || ops(t)[s.op.kind] || s.op.kind}
-                                <small>
-                                  {s.parent ? "v" + s.parent + " → " : ""}v
-                                  {s.id}
-                                </small>
-                              </div>
-                              {s.id === w.head ? <Check /> : <History />}
-                            </button>
-                          ))}
-                        </section>
-                      </div>
-                    )}
-                  </>
-                )}
-              </>
-            )
-          )}
-        </div>
+                            {w.history.map((h) => (
+                              <button
+                                className="entry"
+                                key={h.id}
+                                onClick={() => {
+                                  result(h);
+                                  setPage("analysis");
+                                }}
+                              >
+                                <div>
+                                  <b>{methods(t)[h.result.spec.method]}</b>
+                                  <small>
+                                    {h.result.variables.join(", ")} · v
+                                    {h.revision} · {h.result.engine} ·{" "}
+                                    {h.created} UTC
+                                  </small>
+                                </div>
+                                <ChevronRight />
+                              </button>
+                            ))}
+                          </section>
+                          <section className="panel pad">
+                            <h2>
+                              {t(
+                                "최근 데이터 버전 100개",
+                                "Latest 100 data versions",
+                              )}
+                            </h2>
+                            {w.steps.map((s) => (
+                              <button
+                                className="entry"
+                                key={s.id}
+                                disabled={s.id === w.head}
+                                onClick={() =>
+                                  confirm(
+                                    t(
+                                      "이 버전으로 복원할까요?",
+                                      "Restore this revision?",
+                                    ),
+                                  ) && edit("restore", { row: s.id })
+                                }
+                              >
+                                <div>
+                                  v{s.id}　
+                                  {s.op.file || ops(t)[s.op.kind] || s.op.kind}
+                                  <small>
+                                    {s.parent ? "v" + s.parent + " → " : ""}v
+                                    {s.id}
+                                  </small>
+                                </div>
+                                {s.id === w.head ? <Check /> : <History />}
+                              </button>
+                            ))}
+                          </section>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )
+            )}
+          </div>
+        </SmartContext.Provider>
       </main>
       {modal === "new" && (
         <Modal close={() => dialog("")} title={t("새 프로젝트", "New project")}>

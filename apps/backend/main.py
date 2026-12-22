@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, monthly, patterns, store
+from . import data, insights, monthly, overview, patterns, smart, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -67,6 +67,7 @@ def create(folder, port, key):
     host = f"127.0.0.1:{port}"
     jobs = {}
     importing = asyncio.Semaphore(1)
+    explaining = asyncio.Semaphore(1)
 
     def fail(code, status=400):
         return JSONResponse({"error": code}, status_code=status)
@@ -165,15 +166,22 @@ def create(folder, port, key):
         async with importing:
             raw = await file.read(data.MAX_BYTES + 1)
             try:
-                table, settings = await run_in_threadpool(data.parse, raw, file.filename or "")
+                table, settings = await run_in_threadpool(
+                    data.parse, raw, file.filename or ""
+                )
                 if not options:
                     quality = await run_in_threadpool(data.profile, table)
                     return dict(
-                        network=traffic.suggest(quality), cols=table["cols"],
-                        quality=quality, rows=table["rows"][:6], settings=settings,
+                        network=traffic.suggest(quality),
+                        cols=table["cols"],
+                        quality=quality,
+                        rows=table["rows"][:6],
+                        settings=settings,
                     )
                 config = monthly.MonthlyOptions.model_validate_json(options)
-                groups = await run_in_threadpool(monthly.split_months, table, config.mapping)
+                groups = await run_in_threadpool(
+                    monthly.split_months, table, config.mapping
+                )
             except Exception as exc:
                 if type(exc) is ValueError:
                     raise
@@ -295,6 +303,7 @@ def create(folder, port, key):
                     }
                 if "network" in t:
                     p["network"] = t["network"]
+                model = insights.model_path()
                 p.update(
                     trafficPatterns=True,
                     types=t.get("types", {}),
@@ -303,9 +312,71 @@ def create(folder, port, key):
                     total=len(rows),
                     page=page,
                     parent=r["parent"],
-                    quality=json.loads(r["quality"]),
+                    quality=insights.current_profile(r, t),
+                    localAI=model is not None,
+                    koreanModel=model == insights.KOREAN_MODEL,
                 )
             return p
+
+    @app.post("/api/projects/{pid}/overview")
+    def overview_chart(pid: int, req: overview.Grouping):
+        with db(path) as c:
+            require(store.project(c, pid)["head"] == req.rev, "stale")
+            table = store.load(c, pid, req.rev)
+        return overview.summarize(table, req)
+
+    @app.post("/api/projects/{pid}/smart")
+    def explore(pid: int, req: smart.Scan):
+        with db(path) as c:
+            result = smart.explore(c, pid, req)
+            require(store.project(c, pid)["head"] == req.rev, "stale")
+            return result
+
+    @app.get("/api/smart/model")
+    def available_model():
+        model = insights.model_path()
+        return {
+            "localAI": model is not None,
+            "koreanModel": model == insights.KOREAN_MODEL,
+        }
+
+    async def with_model(interpret):
+        model = await run_in_threadpool(insights.model_path)
+        if not model:
+            return fail("unavailable", 409)
+        if explaining.locked():
+            return fail("busy", 409)
+        async with explaining:
+            return await run_in_threadpool(interpret, model)
+
+    @app.post("/api/smart/brief")
+    async def brief(req: smart.Brief):
+        values = req.observations()
+
+        def interpret(model):
+            with db(path) as c:
+                req.verify(c)
+            text = insights.explain(model, values, req.language)
+            with db(path) as c:
+                req.verify(c)
+            options = values["observations"]
+            require(text.get("meaning") in options, "model")
+            selected = list(dict.fromkeys(req.signals))[options.index(text["meaning"])]
+            return {**text, "signal": selected}
+
+        return await with_model(interpret)
+
+    @app.post("/api/projects/{pid}/explain")
+    async def explain(pid: int, req: insights.Request):
+        def interpret(model):
+            with db(path) as c:
+                values = insights.facts(c, pid, req)
+            text = insights.explain(model, values, req.language)
+            with db(path) as c:
+                require(store.project(c, pid)["head"] == req.rev, "stale")
+            return dict(rev=req.rev, **text)
+
+        return await with_model(interpret)
 
     @app.post("/api/projects/{pid}/edit")
     def edit(pid: int, op: Edit):

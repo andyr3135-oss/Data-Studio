@@ -1,15 +1,16 @@
 """Local tests and portfolio screenshots. No Git operations or publication."""
 
 import argparse
-from datetime import datetime, timedelta, timezone
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
+import re
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import time
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts.portfolio_sync import validate
 from tests.e2e.portfolio_screens import ROOT, SCREENS, check_png, fixture
@@ -94,6 +95,26 @@ def execute(argv, cwd=ROOT):
     subprocess.run(argv, cwd=cwd, check=True, timeout=240, env=env)
 
 
+def check_summary_pdf(path):
+    # Inspect the PDF produced by Chromium, including the final calculation note.
+    def read(*args):
+        return subprocess.run(
+            args, check=True, timeout=15, capture_output=True, encoding="utf-8",
+            env={**os.environ, "LC_ALL": "C"},
+        ).stdout
+
+    info = read("pdfinfo", path)
+    size = re.search(r"^Page size:\s+([\d.]+) x ([\d.]+) pts", info, re.MULTILINE)
+    if (not re.search(r"^Pages:\s+1\s*$", info, re.MULTILINE) or not size
+            or abs(float(size[1]) - 595.28) > 2 or abs(float(size[2]) - 841.89) > 2):
+        raise ValueError("Expected one A4 portrait page")
+    text = "".join(read("pdftotext", "-enc", "UTF-8", path, "-").split())
+    for item in ("회선증설투자검토", "가상견적", "1,253Mbps", "2,208,000", "+552,000",
+                 "개통대기중손실은제외합니다"):
+        if item not in text:
+            raise ValueError("Incomplete printed summary")
+
+
 def refresh(before):
     results = {}
     stamp = datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
@@ -109,13 +130,18 @@ def refresh(before):
                 sys.executable, "-m", "pytest", "-q", "--ignore=tests/integration/test_portfolio.py"
             ])),
             ("Node 계산 시험", lambda: execute(["node", "--test", "--test-isolation=none", *tests])),
+            ("R·Python 한국어·영어 보고서 HTML 20건 정적 검증", lambda: execute([
+                sys.executable, "-m", "pytest", "-q", "tests/e2e/report_exports.py",
+                "--basetemp", str(build / "report-tests"),
+            ])),
             ("TypeScript", lambda: execute(["node", "node_modules/typescript/bin/tsc", "--noEmit"], WEB)),
             ("Vite 임시 빌드", lambda: execute([
                 "node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(dist)
             ], WEB)),
-            ("Playwright 화면 캡처", lambda: execute([
+            ("Playwright 화면 캡처 및 보고서 HTML 5건 저장", lambda: execute([
                 sys.executable, "-m", "tests.e2e.portfolio_screens", str(build), str(stage)
             ])),
+            ("단일 회선 경영진 요약 A4 한 쪽 및 본문", lambda: check_summary_pdf(stage / "summary.pdf")),
         ]
         for label, action in stages:
             print(label, flush=True)

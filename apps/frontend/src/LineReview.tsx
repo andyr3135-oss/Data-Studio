@@ -1,7 +1,7 @@
 import { ReportPreview, type Audience } from "./ReportPreview";
 import { useState } from "react";
 import { ClipboardList, ArrowRight } from "lucide-react";
-import { num, type Result, type T } from "./lib";
+import { formatUsage, num, type Result, type T } from "./lib";
 import { directionName } from "./TrafficReview";
 import { BudgetSettings, Investment, InvestmentNotes } from "./Investment";
 import { emptyBudget, validBudget, type Budget } from "./contracts";
@@ -193,16 +193,16 @@ export function ReviewBody({
         <h3>{t("1. 현재 회선 적정성", "1. Current capacity")}</h3>
         <div className="trafficStats">
           <div>
-            <small>{t("현재 회선", "Line rate")}</small>
+            <small>{t("현재 회선", "Line rate")}</small>{" "}
             <strong>{mb(limit)}</strong>
           </div>
           <div>
-            <small>{t("P95 사용률", "P95 use")}</small>
-            <strong>{num((100 * p95) / limit)}%</strong>
+            <small>{t("P95 사용률", "P95 use")}</small>{" "}
+            <strong>{formatUsage(r.use, target)}%</strong>
           </div>
           <div>
-            <small>{t("목표 사용률", "Target use")}</small>
-            <strong>{num(target)}%</strong>
+            <small>{t("목표 사용률", "Target use")}</small>{" "}
+            <strong>{target}%</strong>
           </div>
         </div>
         <p>
@@ -290,7 +290,7 @@ export function ReviewBody({
           {projected == null
             ? t("현재 P95", "Current P95")
             : months + t("개월 후 P95", " months · P95")}{" "}
-          {mb(projected ?? p95)} ÷ {num(target)}% = {mb(r.need)}
+          {mb(projected ?? p95)} ÷ {target}% = {mb(r.need)}
         </p>
         <p className="note">
           {t(
@@ -501,6 +501,7 @@ export function LineReview({
         <ReportPreview
           t={t}
           close={() => onOpen(false)}
+          source={{ kind: "result", record, plan: r ?? undefined, audience }}
           audience={audience}
           changeAudience={setAudience}
           title={

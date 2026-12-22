@@ -11,7 +11,7 @@ export function reportDocument(
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${titleText}</title>
 <style>
-@page{size:A4 portrait;margin:12mm}body{max-width:860px;margin:auto;padding:4%;font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif;color:#182037}
+@page{size:210mm 297mm;margin:12mm}body{max-width:860px;margin:auto;padding:4%;font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif;color:#182037}
 h1{font-size:22px;margin:0}h3{font-size:15px;margin:0 0 5px;color:#3945b0}
 article{overflow-wrap:anywhere}section{border-top:1px solid #cbd1e4;padding:8px 0;break-inside:avoid}p,ul{margin:3px 0}ul{padding-left:18px}
 small,.meta,.note{font-size:11px;color:#495671}.meta{margin-bottom:8px}
@@ -25,9 +25,10 @@ td,th{text-align:right;padding:4px;border-bottom:1px solid #dce0ee}td:first-chil
 .investment .scroll{overflow:auto}.investment table{white-space:nowrap}.investment td:first-child{white-space:normal}
 .operations{overflow-wrap:anywhere}.operations .trafficStats{background:#f3f5ff;border-radius:8px;padding:10px 12px;gap:24px}
 .operations h2{font-size:17px;color:#3945b0;margin:16px 0 6px;break-after:avoid}
-.operations strong{font-variant-numeric:tabular-nums}.operations tr{break-inside:avoid}
+.operations strong{font-variant-numeric:tabular-nums}
 .operations .meta{margin:4px 0 8px}.operations .scroll{overflow:auto}
 @media print{
+h3{break-after:avoid}tr{break-inside:avoid}
 .summary h1{font-size:16pt}.summary .investment{font-size:9pt;line-height:1.35}
 .summary .investment .trafficStats{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px}
 .summary .investment .trafficStats strong{font-size:11pt}

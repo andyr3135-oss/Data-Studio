@@ -48,12 +48,23 @@ export function capacityPlan(
   const fullMonth = reaches(p95, limit, growth);
   const need = (projected ?? p95) / ratio;
   const minimum = Math.max(need, peak);
-  if (!Number.isFinite(minimum) || threshold <= 0) return null;
+  if (
+    !Number.isFinite(minimum) ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0
+  )
+    return null;
   const recommended = atLeast(Math.floor(minimum), minimum)
     ? Math.floor(minimum)
     : Math.ceil(minimum);
   return {
     p95,
+    // Keep the displayed and exported percentage aligned at the exact target.
+    use:
+      targetMonth === 0 && atLeast(threshold, p95)
+        ? target
+        : (100 * p95) / limit,
+    peakAtTarget: atLeast(peak, threshold),
     threshold,
     projected,
     targetMonth,
@@ -120,7 +131,7 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
     return null;
   const plan = capacityPlan(p95, peak, limit, target, growth, months);
   if (!plan) return null;
-  const { threshold, targetMonth } = plan;
+  const { targetMonth } = plan;
   const quality = {
     small: streams.some((d) => d.n < 10),
     gaps:
@@ -134,13 +145,13 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
   };
   const limited = Object.values(quality).some(Boolean);
   const repeated = streams.some((d) => d.hours.length > 0);
-  const status = limited
+  const status: "verify" | "upgrade" | "plan" | "peaks" | "hold" = limited
     ? "verify"
     : targetMonth === 0
       ? "upgrade"
       : targetMonth != null && targetMonth <= months
         ? "plan"
-        : atLeast(peak, threshold)
+        : plan.peakAtTarget
           ? "peaks"
           : "hold";
   const scenarios = [limit, backup, degraded, 0].map((capacity) => ({
@@ -153,7 +164,6 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
     ...plan,
     streams,
     peak,
-    peakAtTarget: atLeast(peak, threshold),
     quality,
     limited,
     repeated,

@@ -1,4 +1,5 @@
 import type { T } from "./lib";
+import { capacityPlan } from "./capacityReview.ts";
 export type Rate = {
   p95: number;
   peak: number;
@@ -38,8 +39,9 @@ export function compareMonths(links: LinkData[], target: number) {
         const rates = [m.rx, m.tx].filter((x): x is Rate => !!x);
         const p95 = Math.max(...rates.map((x) => x.p95));
         const peak = Math.max(...rates.map((x) => x.peak));
-        const use = (100 * p95) / link.limit;
-        const required = Math.ceil(Math.max(peak, (p95 * 100) / target));
+        const plan = capacityPlan(p95, peak, link.limit, target, null, 12);
+        if (!plan) throw new Error("settings");
+        const atTarget = plan.targetMonth === 0;
         function delta(k: "rx" | "tx") {
           const base = prev?.[k]?.p95;
           const now = m[k]?.p95;
@@ -58,9 +60,9 @@ export function compareMonths(links: LinkData[], target: number) {
             !!m.tx !== !!prev.tx);
         const decision: "check" | "upgrade" | "peaks" | "hold" = check
           ? "check"
-          : use >= target
+          : atTarget
             ? "upgrade"
-            : peak >= (link.limit * target) / 100
+            : plan.peakAtTarget
               ? "peaks"
               : "hold";
         return {
@@ -69,8 +71,9 @@ export function compareMonths(links: LinkData[], target: number) {
           limit: link.limit,
           p95,
           peak,
-          use,
-          required,
+          use: plan.use,
+          atTarget,
+          required: plan.recommended,
           rxChange: delta("rx"),
           txChange: delta("tx"),
           decision,

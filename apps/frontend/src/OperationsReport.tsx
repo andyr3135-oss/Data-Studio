@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ReportButton, ReportPreview, type Audience } from "./ReportPreview";
-import { num, type T } from "./lib";
+import { formatUsage, num, type T } from "./lib";
 import { emptyBudget, validBudget, type Budget } from "./contracts";
 import { capacityPlan } from "./capacityReview";
 import { BudgetSettings, Investment, InvestmentNotes } from "./Investment";
@@ -123,11 +123,7 @@ export function OperationsSummary({
             name={x.name}
             budget={s.budget}
             stamp={month}
-            plan={{
-              ...plan,
-              limited: x.check,
-              peakAtTarget: x.peak >= plan.threshold,
-            }}
+            plan={{ ...plan, limited: x.check }}
             caution={
               notes(t, x) && t("잠정 검토 · ", "Provisional · ") + notes(t, x)
             }
@@ -151,7 +147,7 @@ export function OperationsDetails({
   return (
     <article className="operations reviewBody">
       <p className="meta">
-        Data Studio · {engine} · {t("목표 사용률", "Target")} {num(target)}%
+        Data Studio · {engine} · {t("목표 사용률", "Target")} {target}%
       </p>
       {example && (
         <p className="warn">
@@ -207,7 +203,9 @@ export function OperationsDetails({
                 <td>{s.peaks}</td>
                 <td>
                   {s.highest
-                    ? num(s.highest.use) + "% · " + s.highest.month
+                    ? formatUsage(s.highest.use, target) +
+                      "% · " +
+                      s.highest.month
                     : "—"}
                 </td>
               </tr>
@@ -239,7 +237,8 @@ export function OperationsDetails({
               return (
                 <section key={x.name}>
                   <h3>
-                    {x.name} · {decisionLabel(t, x)} · P95 {num(x.use)}%
+                    {x.name} · {decisionLabel(t, x)} · P95{" "}
+                    {formatUsage(x.use, target)}%
                   </h3>
                   <p className="meta">
                     {x.start} – {x.end} ·{" "}
@@ -357,6 +356,15 @@ export function OperationsReport(props: Props & { filter: ReactNode }) {
           audience={audience}
           changeAudience={setAudience}
           filter={props.filter}
+          source={{
+            kind: "monthly",
+            rows: full ? rows : latest,
+            audience,
+            names: props.names,
+            example: props.example,
+            engine: props.engine,
+            target: props.target,
+          }}
           close={() => setOpen(false)}
           error={
             invalid

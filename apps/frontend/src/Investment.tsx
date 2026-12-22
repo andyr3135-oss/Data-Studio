@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { num, type T } from "./lib";
+import { formatUsage, num, type T } from "./lib";
 import {
   compareBudget,
   emptyBudget,
@@ -14,7 +14,6 @@ import { monthOffset, type capacityPlan } from "./capacityReview";
 
 type Plan = NonNullable<ReturnType<typeof capacityPlan>> & {
   limited: boolean;
-  peakAtTarget: boolean;
 };
 
 export function BudgetSettings({
@@ -287,7 +286,7 @@ export function Investment({
         <strong>
           {p.recommended ? num(p.recommended) + " Mbps" : "—"}
         </strong> · {t("관측 사용률 (P95) ", "Observed use (P95) ")}
-        {num((100 * p.p95) / p.limit)}%
+        {formatUsage(p.use, p.target)}%
         {best && (
           <>
             {" "}
@@ -295,7 +294,7 @@ export function Investment({
           </>
         )}{" "}
         · {t("목표 ", "Target ")}
-        {num(p.target)}% ·{" "}
+        {p.target}% ·{" "}
         {p.growth == null
           ? t("현재 수요 기준", "Observed demand")
           : t("연 ", "Annual ") +
@@ -337,19 +336,19 @@ export function Investment({
             <small>
               {months}
               {t("개월 최저 총비용", " months · lowest total")}
-            </small>
+            </small>{" "}
             <strong>{money(best.total)}</strong>
           </div>
           <div>
-            <small>{t("현행 대비 증감", "Change vs current")}</small>
+            <small>{t("현행 대비 증감", "Change vs current")}</small>{" "}
             <strong>{delta(best.extra)}</strong>
           </div>
           <div>
-            <small>{t("예상 순편익", "Expected net benefit")}</small>
+            <small>{t("예상 순편익", "Expected net benefit")}</small>{" "}
             <strong>{delta(best.net)}</strong>
           </div>
           <div>
-            <small>{t("손익분기 월 절감액", "Break-even savings / mo")}</small>
+            <small>{t("손익분기 월 절감액", "Break-even savings / mo")}</small>{" "}
             <strong>{money(best.breakEven)}</strong>
           </div>
         </div>
