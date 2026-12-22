@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, insights, monthly, overview, patterns, smart, store
+from . import data, diagnosis, insights, monthly, overview, patterns, smart, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -421,6 +421,22 @@ def create(folder, port, key):
                     (pid, req.rev, dump(result)),
                 ).lastrowid
             return {"id": rid, "result": result, "revision": req.rev}
+        finally:
+            jobs.pop(req.job, None)
+
+    @app.post("/api/projects/{pid}/diagnose")
+    async def review(pid: int, req: diagnosis.Diagnose):
+        if jobs:
+            return fail("busy", 409)
+        cancel = jobs[req.job] = asyncio.Event()
+        try:
+            with db(path) as c:
+                table, quality = diagnosis.load(c, pid, req.rev)
+            result = await diagnosis.diagnose(table, quality, req, cancel)
+            require(not cancel.is_set(), "cancelled")
+            with db(path) as c:
+                require(store.project(c, pid)["head"] == req.rev, "stale")
+            return diagnosis.finite(result)
         finally:
             jobs.pop(req.job, None)
 

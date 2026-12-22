@@ -220,6 +220,75 @@ SIGNALS = {
         "월 전체의 관측 범위 또는 측정 조건을 확인한 뒤 기간을 비교해야 합니다.",
         "Review monthly coverage or sampling conditions before comparing months.",
     ),
+    # Whole-table review in the analysis workbench. Fixed text without figures.
+    "dxFormat": (
+        "숫자나 날짜 형식에 맞지 않는 값이 있어 계산에서 빠지고 있습니다.",
+        "Some values do not match the column format and are left out of calculations.",
+    ),
+    "dxMissing": (
+        "빈칸이 있는 열이 있어 누락 처리 기준을 먼저 정해야 합니다.",
+        "Some columns have blank cells, so a rule for missing values is needed first.",
+    ),
+    "dxDuplicate": (
+        "완전히 같은 행이 반복되어 합계와 평균이 부풀려질 수 있습니다.",
+        "Identical rows repeat and may inflate totals and averages.",
+    ),
+    "dxConstant": (
+        "모든 값이 같은 열은 분석에 쓸 정보가 없습니다.",
+        "A column with identical values carries no information for analysis.",
+    ),
+    "dxOutlier": (
+        "다른 값과 멀리 떨어진 관측값이 있어 입력 오류인지 실제 사건인지 확인해야 합니다.",
+        "Some values sit far from the rest and need checking as entry errors or real events.",
+    ),
+    "dxSkew": (
+        "평균과 중앙값의 차이가 커서 대표값으로 중앙값을 함께 봐야 합니다.",
+        "The mean and median differ enough that the median should also be reported.",
+    ),
+    "dxSmall": (
+        "유효 표본이 적어 결론을 일반화하기 어렵습니다.",
+        "Few valid observations make the conclusions hard to generalize.",
+    ),
+    "dxRedundant": (
+        "거의 같은 정보를 담은 두 열이 있어 하나만 쓰는 편이 안전합니다.",
+        "Two columns carry nearly the same information, so using one is safer.",
+    ),
+    "dxMasked": (
+        "순위로는 강한 관계가 보이지만 극단값 때문에 선형 관계가 가려져 있습니다.",
+        "Ranks show a strong relation that a few extreme values hide from the linear measure.",
+    ),
+    "dxRelation": (
+        "강한 선형 관계를 보이는 열이 있어 회귀분석으로 변화의 크기를 확인할 수 있습니다. 원인은 알 수 없습니다.",
+        "Some columns move together strongly; regression can estimate the size. The cause is unknown.",
+    ),
+    "dxTrendUp": (
+        "기간 후반의 평균이 전반보다 크게 높아져 변화 원인을 확인해야 합니다.",
+        "The later period averages clearly higher than the earlier one; check what changed.",
+    ),
+    "dxTrendDown": (
+        "기간 후반의 평균이 전반보다 크게 낮아져 변화 원인을 확인해야 합니다.",
+        "The later period averages clearly lower than the earlier one; check what changed.",
+    ),
+    "dxGroups": (
+        "항목별 평균 차이가 통계적으로 뚜렷해 어느 항목이 다른지 따로 비교해야 합니다.",
+        "Category averages differ clearly; compare pairs to see which categories differ.",
+    ),
+    "dxGroupsFlat": (
+        "항목별 평균 차이가 통계적으로 뚜렷하지 않습니다.",
+        "Category averages show no clear difference.",
+    ),
+    "dxImbalance": (
+        "항목별 표본 수 차이가 커서 비교 결과가 한쪽에 치우칠 수 있습니다.",
+        "Category sizes differ widely, which can bias the comparison.",
+    ),
+    "dxPeak": (
+        "회선 사용량이 특정 시간대에 몰려 있어 예약 전송 일정을 확인해야 합니다.",
+        "Link usage concentrates in one hour; check scheduled transfers.",
+    ),
+    "dxClean": (
+        "형식 오류와 빈칸, 중복 행이 없어 바로 분석할 수 있습니다.",
+        "No format errors, blanks or duplicate rows were found, so analysis can start.",
+    ),
 }
 
 

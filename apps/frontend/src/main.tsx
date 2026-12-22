@@ -36,6 +36,7 @@ import {
   LoaderCircle,
   CheckCircle2,
   Sparkles,
+  SquareTerminal,
 } from "lucide-react";
 import { SmartContext, type Source } from "./SmartLink";
 import { SmartDesk } from "./SmartDesk";
@@ -45,6 +46,7 @@ import { TableReadout } from "./Readout";
 import { startingColumn } from "./readoutText";
 import { Importer } from "./Import";
 import { Analysis } from "./Analysis";
+import { Workbench } from "./Workbench";
 import { ReportButton } from "./ReportPreview";
 import {
   api,
@@ -126,6 +128,7 @@ function App() {
     grid: t("데이터 편집", "Data editor"),
     prep: t("데이터 전처리", "Prepare data"),
     analysis: t("분석", "Analysis"),
+    workbench: t("분석 워크벤치", "Analysis workbench"),
     smart: t("스마트 AI 분석", "Smart AI analysis"),
     history: t("작업 이력", "History"),
   };
@@ -447,6 +450,7 @@ function App() {
               {nav("grid", <Table2 />)}
               {nav("prep", <SlidersHorizontal />)}
               {nav("analysis", <ChartNoAxesCombined />)}
+              {nav("workbench", <SquareTerminal />)}
             </>
           ) : null}
           {nav("smart", <Sparkles />)}
@@ -684,6 +688,19 @@ function App() {
                           reporting={modal === "report"}
                           setReporting={(show) => dialog(show ? "report" : "")}
                           analyzing={!!job}
+                        />
+                      )}
+                      {page === "workbench" && (
+                        <Workbench
+                          key={w.id}
+                          {...{ w, t, lang, r, go }}
+                          recommend={(index, method, y) => {
+                            select(index);
+                            result(null);
+                            suggest({ method, x: index, y: y ?? (index === 0 ? 1 : 0) });
+                            setPage("analysis");
+                            inspect(null);
+                          }}
                         />
                       )}
                       {page === "history" && (
