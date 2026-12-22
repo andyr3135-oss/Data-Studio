@@ -23,6 +23,9 @@ def test_monthly(tmp_path, engine, ext):
     assert [dec["month"], jan["month"]] == ["2025-12", "2026-01"]
     assert jan["rx"]["peak"] == 400 and jan["rx"]["p95"] == pytest.approx(390)
     assert jan["tx"]["peak"] == 16 and jan["rx"]["above"] == 1
+    assert jan["rx"]["peakAt"] == "2026-01-01 01:00:00"
+    assert jan["tx"]["unit"] == "MB/s" and jan["version"]
+    assert not jan["fullMonth"] and not jan["rx"]["repeatedHours"]
     assert dec["tx"]["peak"] == 32 and c.get("/api/projects").json()["projects"] == []
 
 
@@ -33,3 +36,19 @@ def test_duplicate_time(tmp_path):
                 mapping=dict(time=0, rx=1, rxUnit="Mbps"))
     res = c.post(PATH, files=files, data={"options": json.dumps(opts)})
     assert res.json() == {"error": "duplicateTime"}
+
+
+def test_monthly_report_coverage_and_recurrence(tmp_path):
+    c = client(tmp_path)
+    stamps = [f"2024-02-{day:02} 09:00" for day in range(1, 30)]
+    raw = "time,rx Mbps\n" + "\n".join(f"{stamp},90" for stamp in stamps)
+    opts = dict(engine="Python", limit=100, target=80, job="month-03",
+                mapping=dict(time=0, rx=1, rxUnit="Mbps"))
+    for csv, full in [(raw, True), (raw.rsplit("\n", 1)[0], False),
+                      (raw.replace(stamps[0] + ",90\n", ""), False)]:
+        response = c.post(PATH, files={"file": ("monthly.csv", csv.encode())},
+                          data={"options": json.dumps(opts)})
+        month, = response.json()
+        assert month["fullMonth"] is full
+        assert month["rx"]["repeatedHours"] == [9]
+        assert "tx" not in month

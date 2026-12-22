@@ -1415,11 +1415,20 @@ pre {
   }
 }
 
-.lineReview > summary {
-  flex-wrap: wrap;
+.lineReview {
+  height: auto;
+  min-height: 44px;
   padding-block: 8px;
+  justify-content: flex-start;
+  white-space: normal;
+  background: var(--soft);
+  border-color: var(--tint);
+  color: var(--accent);
 }
-.lineReview > summary span {
+.lineReview svg:last-child {
+  margin-left: auto;
+}
+.lineReview span {
   background: var(--panel);
   color: var(--text);
   font-size: 12px;
@@ -1433,6 +1442,8 @@ pre {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   align-items: end;
 }
+.investmentReport,
+.investment,
 .reviewBody,
 .reviewBody section {
   display: grid;
@@ -1440,14 +1451,17 @@ pre {
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
+.investment,
 .reviewBody section {
   border-top: 1px solid var(--line);
   padding-block: 12px 4px;
 }
+.investment h3,
 .reviewBody h3 {
   color: var(--accent);
   font-size: 15px;
 }
+.investment p strong,
 .reviewBody p strong {
   font-size: 14px;
   color: var(--text);
@@ -1520,4 +1534,159 @@ pre {
 }
 .linkComparison td:nth-child(2) {
   text-align: left;
+}
+
+.reportDialog .operations {
+  margin: 12px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reportDialog .operations h2 {
+  margin: 12px 0 4px;
+  font-size: 17px;
+}
+.reportDialog .operations td,
+.reportDialog .operations th {
+  text-align: right;
+}
+.reportDialog .operations :is(td, th):first-child {
+  text-align: left;
+}
+
+.resultHeader {
+  scroll-margin-top: 16px;
+}
+.result > .meta {
+  overflow-wrap: anywhere;
+}
+.reportDialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(1000px, 95vw);
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+}
+body:has(.reportDialog[open]) {
+  overflow: hidden;
+}
+.reportToolbar {
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.reportToolbar .link {
+  color: var(--sub);
+  padding: 0 8px;
+}
+.reportToolbar .primary {
+  margin-left: auto;
+}
+.reportViewport {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--rail);
+  padding: 16px var(--space) var(--space);
+}
+.reportSheet,
+.reportOptions {
+  max-width: 880px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.reportSheet {
+  margin-top: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space);
+  box-shadow: var(--shadow);
+}
+.reportSheet > h2 {
+  font-size: 20px;
+}
+.reportSheet .meta {
+  overflow-wrap: anywhere;
+}
+.reportSettings > summary {
+  white-space: normal;
+  height: auto;
+  min-height: 36px;
+  color: var(--accent);
+  border-color: var(--tint);
+  text-align: left;
+}
+.reportSettings > summary::after {
+  content: "+";
+}
+.reportSettings[open] > summary::after {
+  content: "−";
+}
+.reportSettings > * + * {
+  margin-top: 12px;
+}
+.quoteRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.reportSettings > small {
+  display: block;
+}
+.reportDialog .investment :is(td, th) {
+  text-align: right;
+  padding-inline: 7px;
+}
+.reportDialog .investment :is(td, th):first-child {
+  text-align: left;
+  white-space: normal;
+}
+.investment .trafficStats strong {
+  display: block;
+  font-size: 17px;
+}
+.investment .bestQuote td {
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .quoteRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quoteRow label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.reportSettings select {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .reportToolbar {
+    gap: 8px;
+    padding: 8px;
+  }
+  .reportToolbar .seg {
+    order: 1;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .reportToolbar .seg button {
+    padding-inline: 6px;
+  }
+  .reportViewport,
+  .reportSheet {
+    padding: 12px;
+  }
+  .reportToolbar .link,
+  .reportToolbar .primary {
+    padding-inline: 8px;
+  }
 }

@@ -40,6 +40,7 @@ import { Home, Projects } from "./Home";
 import { Grid } from "./Grid";
 import { Importer } from "./Import";
 import { Analysis } from "./Analysis";
+import { ReportButton } from "./ReportPreview";
 import {
   api,
   importOptions,
@@ -188,7 +189,7 @@ function App() {
         return;
       }
     }
-    if (s === "analysis") result(null);
+    if (s === "analysis" && page !== "analysis") result(null);
     setPage(s);
   }
   function palette() {
@@ -197,6 +198,7 @@ function App() {
   }
   useEffect(() => {
     function hot(e: KeyboardEvent) {
+      if (document.querySelector(".reportDialog[open]")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         palette();
@@ -612,6 +614,9 @@ function App() {
                         key={w.id}
                         {...{ w, t, dark, record, r, focus, go, start }}
                         save={download}
+                        reporting={modal === "report"}
+                        setReporting={(show) => dialog(show ? "report" : "")}
+                        analyzing={!!job}
                       />
                     )}
                     {page === "history" && (
@@ -729,6 +734,18 @@ function App() {
           title={t("내보내기 범위", "Export scope")}
         >
           <div className="stack">
+            {record && page === "analysis" && (
+              <div className="row between wrap">
+                <b>
+                  {t("분석 보고서", "Analysis report")} · #{record.id}
+                </b>
+                <ReportButton
+                  t={t}
+                  open={() => dialog("report")}
+                  disabled={!!job}
+                />
+              </div>
+            )}
             {[0, ...(record ? [record.id] : [])].map((id) => (
               <div key={id} className="row wrap">
                 <b>

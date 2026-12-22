@@ -1,8 +1,9 @@
+import { ReportButton, ReportPreview } from "./ReportPreview";
 import { LineReview } from "./LineReview";
 import { TrafficReview } from "./TrafficReview";
 import rCode from "../../../engines/r/analyze.R?raw";
 import pyCode from "../../../engines/python/analyze.py?raw";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Play,
@@ -25,6 +26,9 @@ import {
 const Chart = lazy(() => import("./Chart").then((m) => ({ default: m.Chart })));
 type Props = {
   t: T;
+  reporting: boolean;
+  setReporting: (open: boolean) => void;
+  analyzing: boolean;
   dark: boolean;
   w: Workspace;
   record: Result | null;
@@ -38,6 +42,9 @@ export function Analysis({
   t,
   dark,
   w,
+  reporting,
+  setReporting,
+  analyzing,
   record,
   start,
   save,
@@ -301,7 +308,7 @@ export function Analysis({
       </form>
       {record ? (
         <ResultView
-          {...{ t, dark, record, save }}
+          {...{ t, dark, record, save, reporting, setReporting, analyzing }}
           current={w.head}
           changed={Object.keys(spec).some(
             (k) =>
@@ -358,7 +365,10 @@ function ResultView({
   current,
   changed,
   rerun,
-}: {
+  reporting,
+  setReporting,
+  analyzing,
+}: Pick<Props, "reporting" | "setReporting" | "analyzing"> & {
   t: T;
   dark: boolean;
   record: Result;
@@ -373,6 +383,14 @@ function ResultView({
     b = a.metrics;
   const n = (k: string) => num(b[k]);
   const [expert, set] = useState(false);
+  const resultHeader = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const header = resultHeader.current;
+    if (!header) return;
+    const bounds = header.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+      header.scrollIntoView({ block: "start" });
+  }, [record.id]);
   const labels: Record<string, string> = {
     mean: t("평균", "Mean"),
     median: t("중앙값", "Median"),
@@ -526,50 +544,59 @@ function ResultView({
         : a.counts.length
           ? t("그룹별 평균", "Group means")
           : a.variables.join(" × ");
+  const warning =
+    current !== record.revision
+      ? t(
+          "이전 데이터 버전으로 계산한 결과입니다.",
+          "Calculated on an earlier revision.",
+        )
+      : changed
+        ? t(
+            "설정이 바뀌었습니다. 결과와 보고서는 이전 실행 기준입니다. 변경 사항을 반영하려면 분석을 다시 실행하세요.",
+            "Settings changed. Results and reports use the last run. Rerun to apply changes.",
+          )
+        : undefined;
+  const explanation =
+    text[m] ??
+    difference +
+      " = " +
+      n("delta") +
+      " · 95% CI [" +
+      n("low") +
+      ", " +
+      n("high") +
+      "]";
+  const metadata = (
+    <p className="meta">
+      {a.variables.join(" · ")}　/　n = {a.n} · {t("제외", "Excluded")}{" "}
+      {a.excluded}　/　{a.engine} {a.version} · v{record.revision} · #
+      {record.id}
+    </p>
+  );
+  const issues = a.issues.filter((i) => !(a.traffic && i === "sampled"));
   return (
     <section className="panel result">
-      <div className="row between wrap">
+      <div className="row between wrap resultHeader" ref={resultHeader}>
         <h3>{methods(t)[m]}</h3>
-        <div className="seg">
-          <button className={!expert ? "on" : ""} onClick={() => set(false)}>
-            {t("요약", "Summary")}
-          </button>
-          <button className={expert ? "on" : ""} onClick={() => set(true)}>
-            {t("전문가", "Expert")}
-          </button>
+        <div className="row wrap">
+          <div className="seg">
+            <button className={!expert ? "on" : ""} onClick={() => set(false)}>
+              {t("요약", "Summary")}
+            </button>
+            <button className={expert ? "on" : ""} onClick={() => set(true)}>
+              {t("전문가", "Expert")}
+            </button>
+          </div>
+          <ReportButton
+            t={t}
+            disabled={analyzing}
+            open={() => setReporting(true)}
+          />
         </div>
       </div>
-      <p className="meta">
-        {a.variables.join(" · ")}　/　n = {a.n} · {t("제외", "Excluded")}{" "}
-        {a.excluded}　/　{a.engine} {a.version} · v{record.revision}
-      </p>
-      {changed && current === record.revision && (
-        <p className="warn">
-          {t(
-            "설정이 바뀌었습니다. 표시된 결과는 이전 실행 기준입니다.",
-            "Settings changed. Run again to update these results.",
-          )}
-        </p>
-      )}
-      {current !== record.revision && (
-        <p className="warn">
-          {t(
-            "이전 데이터 버전으로 계산한 결과입니다.",
-            "Calculated on an earlier revision.",
-          )}
-        </p>
-      )}
-      <p className="explain">
-        {text[m] ??
-          difference +
-            " = " +
-            n("delta") +
-            " · 95% CI [" +
-            n("low") +
-            ", " +
-            n("high") +
-            "]"}
-      </p>
+      {metadata}
+      {warning && <p className="warn">{warning}</p>}
+      <p className="explain">{explanation}</p>
       {b.delta != null && b.low != null && b.high != null && (
         <p className="note">
           {b.low <= 0 && b.high >= 0
@@ -615,7 +642,63 @@ function ResultView({
           </Suspense>
         </>
       )}
-      {m === "capacity" && <LineReview key={record.id} t={t} record={record} />}
+      {m === "capacity" ? (
+        <LineReview
+          key={record.id}
+          {...{ t, record, warning, analyzing }}
+          open={reporting}
+          onOpen={setReporting}
+        />
+      ) : (
+        reporting && (
+          <ReportPreview
+            t={t}
+            close={() => setReporting(false)}
+            title={methods(t)[m]}
+            filename={"analysis-" + record.id + ".html"}
+            warning={warning}
+            hint={t(
+              "변수명과 통계량이 포함됩니다. 공유 전에 열 이름과 집단명을 확인하세요.",
+              "Includes variables and statistics. Review column and group names before sharing.",
+            )}
+          >
+            <article className="reviewBody">
+              {metadata}
+              {m === "onesample" && (
+                <p>
+                  {t("기준 평균", "Reference mean")} · {num(s.mu)}
+                </p>
+              )}
+              <p>{explanation}</p>
+              {issues
+                .filter((i) => i !== "sampled")
+                .map((i) => (
+                  <p key={i} className="warn">
+                    {warn[i]}
+                  </p>
+                ))}
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("통계량", "Statistic")}</th>
+                      <th>{t("값", "Value")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(b).map(([key, value]) => (
+                      <tr key={key}>
+                        <td>{labels[key] ?? key}</td>
+                        <td>{num(value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </ReportPreview>
+        )
+      )}
       {a.traffic && (
         <TrafficReview
           key={record.id}
@@ -624,14 +707,12 @@ function ResultView({
           t={t}
         />
       )}
-      {a.issues
-        .filter((i) => !(a.traffic && i === "sampled"))
-        .map((i) => (
-          <div className="warn" key={i}>
-            <TriangleAlert />
-            {warn[i]}
-          </div>
-        ))}
+      {issues.map((i) => (
+        <div className="warn" key={i}>
+          <TriangleAlert />
+          {warn[i]}
+        </div>
+      ))}
       <p className="note">
         {m === "capacity"
           ? t(

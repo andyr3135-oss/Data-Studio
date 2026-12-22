@@ -1,10 +1,14 @@
-import { useRef, useState } from "react";
-import { ClipboardList, Download } from "lucide-react";
-import { num, save, type Result, type T } from "./lib";
+import { ReportPreview, type Audience } from "./ReportPreview";
+import { useState } from "react";
+import { ClipboardList, ArrowRight } from "lucide-react";
+import { num, type Result, type T } from "./lib";
 import { directionName } from "./TrafficReview";
+import { BudgetSettings, Investment, InvestmentNotes } from "./Investment";
+import { emptyBudget, validBudget, type Budget } from "./contracts";
 import { ContractExamples } from "./ContractExamples";
 import {
   initialAssumptions,
+  monthOffset,
   reviewCapacity,
   type Assessment,
   type Assumptions,
@@ -26,7 +30,11 @@ export function ReviewBody({
   record,
   r,
   t,
+  executive = false,
+  budget = emptyBudget(),
 }: {
+  executive?: boolean;
+  budget?: Budget;
   record: Result;
   r: Assessment;
   t: T;
@@ -39,20 +47,47 @@ export function ReviewBody({
       ? a.traffic.labels
       : undefined;
   const end = times?.at(-1);
+  if (executive)
+    return (
+      <article className="investmentReport">
+        <p className="meta">
+          Data Studio · {t("분석", "Run")} #{record.id} · v{record.revision}
+          {times && end && (
+            <>
+              {" "}
+              · {t("관측", "Observed")} {times[0].slice(0, 10)} –{" "}
+              {end.slice(0, 10)}
+            </>
+          )}
+        </p>
+        <Investment
+          t={t}
+          budget={budget}
+          plan={r}
+          stamp={end}
+          caution={
+            r.limited
+              ? t(
+                  "측정 품질 확인 전에는 증설안을 선정하지 않습니다.",
+                  "Verify measurements before ranking upgrades.",
+                )
+              : r.streams.length === 1
+                ? t(
+                    "한 방향의 측정값만 사용했습니다.",
+                    "Only one direction observed.",
+                  )
+                : undefined
+          }
+        />
+        <InvestmentNotes t={t} />
+      </article>
+    );
   function monthLabel(month: number) {
     const offset =
       num(month) + t("개월 후", month === 1 ? " month later" : " months later");
-    const stamp = end?.match(/^(\d{4})-(\d{2})-/);
-    if (!stamp || a.traffic?.timeStatus !== "regular") return offset;
-    const index = Number(stamp[1]) * 12 + Number(stamp[2]) - 1 + month;
-    return (
-      offset +
-      " (" +
-      Math.floor(index / 12) +
-      "-" +
-      String((index % 12) + 1).padStart(2, "0") +
-      ")"
-    );
+    const date =
+      a.traffic?.timeStatus === "regular" ? monthOffset(end, month) : null;
+    return date ? offset + " (" + date + ")" : offset;
   }
   const when = (month: number | null) =>
     month === 0
@@ -193,6 +228,34 @@ export function ReviewBody({
             {d.n} · {t("제외", "Excluded")} {d.excluded}
           </p>
         ))}
+        {a.traffic && (
+          <>
+            <p className="note">
+              {t("수집 간격", "Sampling interval")} ·{" "}
+              {a.traffic.timeStatus === "regular"
+                ? num(a.traffic.stepSeconds) + " s"
+                : t("일정 간격 미확인", "Regular cadence unconfirmed")}
+            </p>
+            {a.traffic.directions.map((d) => {
+              const longest = d.events?.[0];
+              return (
+                <p className="meta" key={d.key}>
+                  {directionName(t, d.key)} · {t("입력", "Source")} {d.unit} ·{" "}
+                  {t("피크", "Peak")} {d.peakAt} ·{" "}
+                  {t("목표 초과 구간", "Over-target events")}{" "}
+                  {num(d.eventCount)}
+                  {longest && (
+                    <>
+                      {" "}
+                      · {t("최장 구간", "Longest run")} {longest.start} –{" "}
+                      {longest.end} ({num(longest.n)} {t("표본", "samples")})
+                    </>
+                  )}
+                </p>
+              );
+            })}
+          </>
+        )}
       </section>
       <section>
         <h3>
@@ -317,6 +380,7 @@ export function ReviewBody({
           )}
         </p>
       </section>
+
       <section>
         <h3>{t("6. 증설 전 선행 검토 사항", "6. Checks before upgrading")}</h3>
         <ul>
@@ -383,53 +447,25 @@ export function ReviewBody({
   );
 }
 
-// The React-rendered report supplies escaped values and locally controlled structure.
-function reportDocument(
-  t: T,
-  article: string,
-  kind: "executive" | "engineering",
-) {
-  const executive = kind === "executive";
-  const titleText = executive
-    ? t("경영진용 회선 증설 요약", "Executive summary · Link capacity")
-    : t(
-        "네트워크 엔지니어용 상세 기술 보고서",
-        "Engineering report · Link capacity",
-      );
-  let count = 0;
-  const body = executive
-    ? article.replace(/<section>[\s\S]*?<\/section>/g, (section) =>
-        ++count <= 5 ? section : "",
-      )
-    : article;
-  return `<!doctype html><html lang="${t("ko", "en")}"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${titleText}</title>
-<style>
-@page{size:A4 portrait;margin:12mm}body{max-width:860px;margin:auto;padding:4%;font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif;color:#182037}
-h1{font-size:22px;margin:0}h3{font-size:15px;margin:0 0 5px;color:#3945b0}
-section{border-top:1px solid #cbd1e4;padding:8px 0;break-inside:avoid}p,ul{margin:3px 0}ul{padding-left:18px}
-small,.meta,.note{font-size:11px;color:#495671}.meta{margin-bottom:8px}
-.trafficStats{display:flex;gap:5%;flex-wrap:wrap}.trafficStats strong{display:block;font-size:17px}
-.scroll{overflow:visible}table{width:100%;font-size:11px;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{text-align:right;padding:4px;border-bottom:1px solid #dce0ee}td:first-child,th:first-child{text-align:left}
-.overRate,.warn{color:#914500;font-weight:600}
-
-.summary .reviewBody>p.meta{font-size:9px;margin:0 0 2px}.summary .reviewBody section{padding:4px 0;border-top:1px solid #dce0ee}.summary .reviewBody section h3{font-size:11px;margin:0 0 2px}.summary .reviewBody section p{font-size:10px;line-height:1.3}.summary .reviewBody .trafficStats{gap:4%;padding:5px 8px}.summary .reviewBody .trafficStats strong{font-size:13px}.summary .reviewBody .meta,.summary .reviewBody .note{font-size:9px}.summary .reviewBody section:nth-of-type(5) table{font-size:9px}.summary .reviewBody section:nth-of-type(5) th,.summary .reviewBody section:nth-of-type(5) td{padding:2px}.summary h1{font-size:17px}.summary .reviewBody section{break-inside:avoid}.summary .reviewBody ul{font-size:9px}.summary .overRate{font-size:9px}
-@media print{body{padding:0;font-size:10pt}section{padding:6px 0}}
-</style></head><body class="${kind === "executive" ? "summary" : "engineering"}"><h1>${titleText}</h1>${body}</body></html>`;
-}
-
-export function printableReview(t: T, article: string) {
-  return reportDocument(t, article, "engineering");
-}
-export function printableExecutive(t: T, article: string) {
-  return reportDocument(t, article, "executive");
-}
-
-export function LineReview({ record, t }: { record: Result; t: T }) {
+export function LineReview({
+  record,
+  t,
+  open,
+  onOpen,
+  warning,
+  analyzing,
+}: {
+  record: Result;
+  t: T;
+  open: boolean;
+  onOpen: (value: boolean) => void;
+  warning?: string;
+  analyzing: boolean;
+}) {
   const [input, setInput] = useState(initialAssumptions);
-  const body = useRef<HTMLDivElement>(null);
+  const [budget, setBudget] = useState(emptyBudget);
+  const [audience, setAudience] = useState<Audience>("executive");
+  const executive = audience === "executive";
   const r = reviewCapacity(record.result, input);
   function field(k: keyof Assumptions, label: string, placeholder: string) {
     return (
@@ -445,90 +481,129 @@ export function LineReview({ record, t }: { record: Result; t: T }) {
       </label>
     );
   }
-  function download(kind: "executive" | "engineering") {
-    if (!body.current || !r) return;
-    const make = kind === "executive" ? printableExecutive : printableReview;
-    const filename =
-      kind === "executive"
-        ? "capacity-executive-summary.html"
-        : "capacity-engineering-report.html";
-    save(
-      new Blob([make(t, body.current.innerHTML)], {
-        type: "text/html;charset=utf-8",
-      }),
-      filename,
-    );
-  }
   return (
     <>
-      <details className="contracts lineReview">
-        <summary>
-          <ClipboardList />
-          {t("회선 증설 검토서", "Link capacity review")}
-          {r && <span>{decision(t, r)}</span>}
-        </summary>
-        <div className="contractBody">
-          <div className="reviewInputs">
-            {field(
-              "growth",
-              t("연 트래픽 증가율 (%)", "Annual traffic growth (%)"),
-              "0–100",
-            )}
-            {field("months", t("검토 기간 (개월)", "Planning months"), "1–120")}
-            {field(
-              "backup",
-              t("예비 회선 가용량 (Mbps)", "Available backup (Mbps)"),
-              t("없으면 0", "0 if none"),
-            )}
-            {field(
-              "degraded",
-              t("일부 장애 시 잔여량 (Mbps)", "Residual capacity (Mbps)"),
-              t("장애 후 가용 합계", "Total after loss"),
-            )}
-          </div>
-          <small>
-            {t(
-              "증가율과 장애 시 가용량은 선택 입력입니다. 빈칸은 미정입니다. 가정은 화면을 나가면 초기화되며 저장 시 관측 시각이 포함됩니다.",
-              "Growth and failure capacities are optional. Blanks stay unknown. Inputs reset on exit. Saved reviews include timestamps.",
-            )}
-          </small>
-          <div className="row between wrap">
-            <button type="button" onClick={() => setInput(initialAssumptions)}>
-              {t("가정 초기화", "Reset assumptions")}
-            </button>
-            <div className="row wrap">
-              <button
-                type="button"
-                disabled={!r}
-                onClick={() => download("executive")}
-              >
-                <Download />
-                {t("경영진용 1페이지 요약", "Executive · 1-page summary")}
-              </button>
-              <button
-                type="button"
-                disabled={!r}
-                onClick={() => download("engineering")}
-              >
-                <Download />
-                {t("엔지니어 상세 기술 보고서", "Engineer · detailed report")}
-              </button>
-            </div>
-          </div>
-          {r ? (
-            <div ref={body}>
-              <ReviewBody record={record} r={r} t={t} />
-            </div>
-          ) : (
-            <p role="alert" className="warn">
-              {t(
-                "연 증가율 0~100%, 검토 기간 1~120개월(정수), 가용량 0~1조 Mbps를 확인하세요. 숫자는 쉼표 없이 입력하세요.",
-                "Check annual growth (0–100%), whole months (1–120), and capacity (0–1 trillion Mbps). Omit commas.",
+      <button
+        className="lineReview row wrap"
+        type="button"
+        aria-haspopup="dialog"
+        disabled={analyzing}
+        onClick={() => onOpen(true)}
+      >
+        <ClipboardList />
+        {t("회선 증설 검토서", "Link capacity review")}
+        <span>
+          {r ? decision(t, r) : t("가정 확인 필요", "Check assumptions")}
+        </span>
+        <ArrowRight />
+      </button>
+      {open && (
+        <ReportPreview
+          t={t}
+          close={() => onOpen(false)}
+          audience={audience}
+          changeAudience={setAudience}
+          title={
+            executive
+              ? t("회선 증설 투자 검토", "Executive decision · Link investment")
+              : t(
+                  "네트워크 엔지니어용 상세 기술 보고서",
+                  "Engineering report · Link capacity",
+                )
+          }
+          filename={
+            executive
+              ? "capacity-executive-summary.html"
+              : "capacity-engineering-report.html"
+          }
+          warning={warning}
+          hint={
+            executive
+              ? t(
+                  "동일 회선의 업체별 총비용을 비교합니다. 공유 전에 견적과 편익 가정을 확인하세요.",
+                  "Compare offers for one circuit. Review prices and benefit assumptions before sharing.",
+                )
+              : t(
+                  "방향별 관측 근거, 장애별 수용량과 운영 대안을 포함합니다.",
+                  "Includes directional evidence, failover capacity and operational alternatives.",
+                )
+          }
+          error={
+            !r
+              ? t(
+                  "연 증가율 0~100%, 검토 기간 1~120개월(정수), 가용량 0~1조 Mbps를 확인하세요. 숫자는 쉼표 없이 입력하세요.",
+                  "Check annual growth (0–100%), whole months (1–120), and capacity (0–1 trillion Mbps). Omit commas.",
+                )
+              : executive && !validBudget(budget)
+                ? t(
+                    "업체별 견적 입력을 확인하세요.",
+                    "Check the vendor inputs.",
+                  )
+                : undefined
+          }
+          settings={
+            <>
+              {executive && (
+                <BudgetSettings t={t} value={budget} change={setBudget} />
               )}
-            </p>
+              <details className="reportSettings" data-invalid={!r}>
+                <summary>
+                  {t(
+                    "성장률·장애 가정 설정 (선택)",
+                    "Growth and outage assumptions (optional)",
+                  )}
+                </summary>
+                <div className="reviewInputs">
+                  {field(
+                    "growth",
+                    t("연 트래픽 증가율 (%)", "Annual traffic growth (%)"),
+                    "0–100",
+                  )}
+                  {field(
+                    "months",
+                    t("검토 기간 (개월)", "Planning months"),
+                    "1–120",
+                  )}
+                  {field(
+                    "backup",
+                    t("예비 회선 가용량 (Mbps)", "Available backup (Mbps)"),
+                    t("없으면 0", "0 if none"),
+                  )}
+                  {field(
+                    "degraded",
+                    t("일부 장애 시 잔여량 (Mbps)", "Residual capacity (Mbps)"),
+                    t("장애 후 가용 합계", "Total after loss"),
+                  )}
+                </div>
+                <div className="row between wrap">
+                  <small>
+                    {t(
+                      "빈칸은 미정입니다. 분석 화면을 떠나거나 다시 실행하면 초기화됩니다.",
+                      "Blank values stay unknown. Inputs reset when leaving analysis or rerunning.",
+                    )}
+                  </small>
+                  <button
+                    type="button"
+                    onClick={() => setInput(initialAssumptions)}
+                  >
+                    {t("가정 초기화", "Reset assumptions")}
+                  </button>
+                </div>
+              </details>
+            </>
+          }
+        >
+          {r && (
+            <ReviewBody
+              record={record}
+              r={r}
+              t={t}
+              executive={executive}
+              budget={budget}
+            />
           )}
-        </div>
-      </details>
+        </ReportPreview>
+      )}
       <ContractExamples
         t={t}
         result={record.result}

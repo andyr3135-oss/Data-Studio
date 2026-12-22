@@ -55,6 +55,63 @@ def button(p, name):
     return p.get_by_role("button", name=name, exact=True).first
 
 
+def check_operations(page):
+    panel = page.locator(".linkComparison")
+    panel.locator(":scope > summary").click()
+    button(panel, "합성 예제 3회선 · 2개월 불러오기").click()
+    expect(panel.locator(".linkFile")).to_have_count(6)
+    button(panel, "월별 재분석").click()
+    create = panel.locator(".resultHeader .reportButton")
+    expect(create).to_be_visible(timeout=90000)
+    create.click()
+    report = page.locator(".reportDialog[open]")
+    preview = report.locator(".reportSheet")
+    expect(preview.locator(".operations section")).to_have_count(6)
+    expect(preview).not_to_contain_text("순편익")
+    button(report, "경영진 요약").click()
+    offer = report.locator(".reportSettings").first
+    offer.locator("summary").click()
+    button(offer, "가상 견적 3개로 연습").click()
+    rate = offer.locator(".quoteRow").first.locator("input").nth(1)
+    rate.fill("0")
+    expect(button(report, "HTML 저장")).to_be_disabled()
+    rate.fill("2000")
+    offer.locator("summary").click()
+    expect(preview.locator("article")).to_have_count(1)
+    expect(preview).to_contain_text("+1,086,000")
+    expect(preview.locator(".bestQuote")).to_contain_text("C")
+    button(report, "엔지니어 상세").click()
+    expect(preview).not_to_contain_text("1,086,000")
+    button(report, "경영진 요약").click()
+    expect(preview).to_contain_text("+1,086,000")
+    with page.expect_download() as event:
+        button(report, "HTML 저장").click()
+    summary = event.value.path().read_text(encoding="utf-8")
+    assert "544 Mbps" in summary and "2026-01" not in summary and "+1,086,000" in summary and "월별 운영 상세" not in summary
+    assert "<script" not in summary and "default-src 'none'" in summary
+    page.keyboard.press("Escape")
+    expect(report).to_have_count(0)
+    expect(create).to_be_focused()
+    for width, height in [(960, 720), (1280, 720), (1920, 1080), (2560, 1440)]:
+        page.set_viewport_size({"width": width, "height": height})
+        for lang in ["en", "ko"]:
+            if page.locator("html").get_attribute("lang") != lang:
+                page.locator('button[title="한국어 / English"]').click()
+            for theme in ["dark", "light"]:
+                if page.locator("html").get_attribute("data-theme") != theme:
+                    page.locator("header.top button").last.click()
+                create.click()
+                expect(preview).to_contain_text("43.5%")
+                expect(preview.locator("article")).to_have_count(1)
+                snap(page, f"operations-{width}-{lang}-{theme}")
+                page.keyboard.press("Escape")
+                expect(report).to_have_count(0)
+    button(panel, "비교 초기화").click()
+    expect(report).to_have_count(0)
+    panel.locator(":scope > summary").click()
+    page.set_viewport_size({"width": 1280, "height": 720})
+
+
 def main():
     with TemporaryDirectory() as folder, sync_playwright() as pw:
         b = pw.chromium.launch()
@@ -77,6 +134,7 @@ def main():
                 p.goto(url)
                 expect(p.locator(".drop")).to_be_visible()
                 snap(p, "home")
+                check_operations(p)
                 plans = p.locator(".contracts:not(.lineReview):not(.linkComparison)")
                 plans.locator("summary").click()
                 expect(plans).to_contain_text("+5,500원")
@@ -135,6 +193,14 @@ def main():
                     expect(p.locator(".result > .explain")).to_contain_text("평균은 5")
                     expect(p.locator("canvas").first).to_be_visible()
                     snap(p, "result-" + ext)
+                    button(p, "보고서 만들기").click()
+                    stats = p.locator(".reportDialog[open]")
+                    expect(stats.locator(".reportSheet")).to_contain_text("평균은 5")
+                    with p.expect_download() as report:
+                        button(stats, "HTML 저장").click()
+                    html = report.value.path().read_text(encoding="utf-8")
+                    assert "평균은 5" in html and "<input" not in html and "<script" not in html
+                    button(stats, "결과로 돌아가기").click()
             with server(folder) as url:
                 p.goto(url)
                 p.locator(".projectLink").first.click()
@@ -166,25 +232,46 @@ def main():
                 plans.locator("summary").click()
                 expect(plans).to_contain_text("771.725 Mbps")
                 plans.locator("summary").click()
-                review = p.locator(".lineReview")
-                review.locator("summary").click()
-                expect(review.locator("section")).to_have_count(7)
-                expect(review).to_contain_text("증가율 입력 필요")
-                review.locator("input").first.fill("15")
-                review.locator("input").nth(2).fill("500")
-                expect(review).to_contain_text("271.725 부족")
+                review = p.locator(".reportDialog[open]")
+                button(p, "보고서 만들기").click()
+                sheet = review.locator(".reportSheet")
+                expect(sheet.locator(".investment")).to_have_count(1)
+                expect(sheet).to_contain_text("견적 미입력")
+                quotes = review.locator(".reportSettings").first
+                quotes.locator("summary").click()
+                button(quotes, "가상 견적 3개로 연습").click()
+                quotes.locator("summary").click()
+                assumptions = review.locator(".reportSettings").last
+                assumptions.locator("summary").click()
+                assumptions.locator("input").first.fill("150")
+                expect(button(review, "HTML 저장")).to_be_disabled()
+                assumptions.locator("input").first.fill("15")
+                assumptions.locator("input").nth(2).fill("500")
+                expect(sheet).to_contain_text("+552,000")
+                expect(sheet).not_to_contain_text("271.725 부족")
                 with p.expect_download() as report:
-                    button(review, "경영진용 1페이지 요약").click()
+                    button(review, "HTML 저장").click()
                 doc = report.value.path().read_text(encoding="utf-8")
-                assert "271.725 부족" in doc and "5. 장애 상황별 수용 가능 용량" in doc
-                assert "6. 증설 전 선행 검토 사항" not in doc
+                assert "38,000원 절감" in doc and "+552,000" in doc and "가상 견적" in doc
+                assert "5. 장애 상황별 수용 가능 용량" not in doc
+                button(review, "엔지니어 상세").click()
+                expect(review.locator("section")).to_have_count(7)
+                expect(sheet).to_contain_text("271.725 부족")
+                expect(sheet).not_to_contain_text("552,000")
+                button(review, "결과로 돌아가기").click()
+                button(p, "내보내기").click()
+                button(p.locator("dialog[open]"), "보고서 만들기").click()
+                expect(review).to_contain_text("271.725 부족")
+                expect(review.locator("section")).to_have_count(7)
                 with p.expect_download() as report:
-                    button(review, "엔지니어 상세 기술 보고서").click()
+                    button(review, "HTML 저장").click()
                 detailed=report.value.path().read_text(encoding="utf-8")
                 assert "7. 증설 외 운영 개선 대안" in detailed and "6. 증설 전 선행 검토 사항" in detailed
+                assert "552,000" not in detailed and "최장 구간" in detailed
+                review.locator("summary").click()
                 button(review, "가정 초기화").click()
                 expect(review.locator("input").first).to_have_value("")
-                review.locator("summary").click()
+                button(review, "결과로 돌아가기").click()
                 snap(p, "network")
                 for w, h in [(960, 720), (1280, 720), (1920, 1080), (2560, 1440)]:
                     p.set_viewport_size({"width": w, "height": h})
@@ -197,9 +284,10 @@ def main():
                             key = f"{w}-{lang}-{theme}"
                             snap(p, "analysis-" + key)
                             expect(panel).to_be_visible()
-                            review.locator("summary").click()
+                            p.locator(".resultHeader .reportButton").click()
                             review.screenshot(path=OUT / ("review-" + key + ".png"))
-                            review.locator("summary").click()
+                            p.keyboard.press("Escape")
+                            expect(review).to_have_count(0)
                             panel.screenshot(path=OUT / ("traffic-" + key + ".png"))
                             p.locator(".rail button.nav").first.click()
                             snap(p, "home-" + key)

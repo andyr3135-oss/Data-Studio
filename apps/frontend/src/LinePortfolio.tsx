@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Download, ChartNoAxesCombined } from "lucide-react";
 import {
   api,
@@ -10,7 +10,13 @@ import {
   type NetworkMap,
 } from "./lib";
 import { NetworkColumns, mappingError } from "./NetworkColumns";
-import { compareMonths, comparisonCSV, type Month } from "./monthly";
+import { OperationsReport } from "./OperationsReport";
+import {
+  compareMonths,
+  comparisonCSV,
+  decisionLabel,
+  type Month,
+} from "./monthly";
 
 type Source = { demo: boolean; file: File; preview: Preview; map: NetworkMap };
 type Link = { name: string; limit: string; files: Source[] };
@@ -218,6 +224,22 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
   }
   const shown = results.filter((x) => !month || x.month === month);
   const latest = shown.filter((x) => x.month === shown[0]?.month);
+  const header = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (results.length) header.current?.scrollIntoView({ block: "start" });
+  }, [results]);
+  const monthPicker = (
+    <select
+      aria-label={t("표시 월", "Display month")}
+      value={month}
+      onChange={(e) => setMonth(e.target.value)}
+    >
+      <option value="">{t("전체 월", "All months")}</option>
+      {[...new Set(results.map((x) => x.month))].map((m) => (
+        <option key={m}>{m}</option>
+      ))}
+    </select>
+  );
   const columns = [
     t("월", "Month"),
     t("회선", "Link"),
@@ -242,13 +264,7 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
     x.rxChange,
     x.txChange,
     x.required,
-    x.check
-      ? t("자료 확인", "Check data")
-      : x.use >= +target
-        ? t("증설 검토", "Review upgrade")
-        : x.peak >= x.limit * (+target / 100)
-          ? t("피크 점검", "Check peaks")
-          : t("목표 이내", "Within target"),
+    decisionLabel(t, x),
   ]);
   function download() {
     const csv = comparisonCSV([
@@ -474,22 +490,24 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
         )}
         {results.length > 0 && (
           <>
-            <div className="row between wrap">
+            <div className="row between wrap resultHeader" ref={header}>
               <h3>{t("월별 회선 비교", "Monthly link comparison")} · Mbps</h3>
-              <select
-                aria-label={t("표시 월", "Display month")}
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-              >
-                <option value="">{t("전체 월", "All months")}</option>
-                {[...new Set(results.map((x) => x.month))].map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-              <button type="button" onClick={download}>
-                <Download />
-                {t("비교 결과 CSV", "Comparison CSV")}
-              </button>
+              <div className="row wrap">
+                {monthPicker}
+                <button type="button" onClick={download}>
+                  <Download />
+                  {t("비교 결과 CSV", "Comparison CSV")}
+                </button>
+                <OperationsReport
+                  filter={monthPicker}
+                  t={t}
+                  rows={shown}
+                  names={active.map((l) => l.name.trim())}
+                  target={+target}
+                  engine={engine}
+                  example={example}
+                />
+              </div>
             </div>
             <div className="trafficStats" aria-live="polite">
               <div>

@@ -32,6 +32,50 @@ function reaches(p95: number, threshold: number, growth: number | null) {
   return Infinity;
 }
 
+export function capacityPlan(
+  p95: number,
+  peak: number,
+  limit: number,
+  target: number,
+  growth: number | null,
+  months: number,
+) {
+  const ratio = target / 100;
+  const threshold = (limit * target) / 100;
+  const projected =
+    growth == null ? null : p95 * (1 + growth / 100) ** (months / 12);
+  const targetMonth = reaches(p95, threshold, growth);
+  const fullMonth = reaches(p95, limit, growth);
+  const need = (projected ?? p95) / ratio;
+  const minimum = Math.max(need, peak);
+  if (!Number.isFinite(minimum) || threshold <= 0) return null;
+  const recommended = atLeast(Math.floor(minimum), minimum)
+    ? Math.floor(minimum)
+    : Math.ceil(minimum);
+  return {
+    p95,
+    threshold,
+    projected,
+    targetMonth,
+    fullMonth,
+    need,
+    recommended,
+    growth,
+    months,
+    limit,
+    target,
+  };
+}
+
+export function monthOffset(stamp: string | undefined, offset: number) {
+  const parts = stamp?.match(/^(\d{4})-(\d{2})(?:-|$)/);
+  if (!parts || !Number.isFinite(offset)) return null;
+  const index = Number(parts[1]) * 12 + Number(parts[2]) - 1 + offset;
+  return (
+    Math.floor(index / 12) + "-" + String((index % 12) + 1).padStart(2, "0")
+  );
+}
+
 export function reviewCapacity(a: Result["result"], input: Assumptions) {
   const { limit, target } = a.spec;
   const ratio = target / 100;
@@ -74,11 +118,9 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
     limit <= 0
   )
     return null;
-  const threshold = (limit * target) / 100;
-  const projected =
-    growth == null ? null : p95 * (1 + growth / 100) ** (months / 12);
-  const targetMonth = reaches(p95, threshold, growth);
-  const fullMonth = reaches(p95, limit, growth);
+  const plan = capacityPlan(p95, peak, limit, target, growth, months);
+  if (!plan) return null;
+  const { threshold, targetMonth } = plan;
   const quality = {
     small: streams.some((d) => d.n < 10),
     gaps:
@@ -101,12 +143,6 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
         : atLeast(peak, threshold)
           ? "peaks"
           : "hold";
-  const need = (projected ?? p95) / ratio;
-  const minimum = Math.max(need, peak);
-  if (!Number.isFinite(minimum) || threshold <= 0) return null;
-  const recommended = atLeast(Math.floor(minimum), minimum)
-    ? Math.floor(minimum)
-    : Math.ceil(minimum);
   const scenarios = [limit, backup, degraded, 0].map((capacity) => ({
     capacity,
     safe: capacity == null ? null : capacity * ratio,
@@ -114,24 +150,14 @@ export function reviewCapacity(a: Result["result"], input: Assumptions) {
     peakSpare: capacity == null ? null : capacity - peak,
   }));
   return {
-    limit,
-    target,
-    threshold,
-    growth,
-    months,
+    ...plan,
     streams,
-    p95,
     peak,
-    projected,
     peakAtTarget: atLeast(peak, threshold),
-    targetMonth,
-    fullMonth,
     quality,
     limited,
     repeated,
     status,
-    need,
-    recommended,
     scenarios,
   };
 }

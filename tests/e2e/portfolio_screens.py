@@ -20,12 +20,14 @@ SIZE = (1920, 1080)
 SCREENS = {
     "home": "홈",
     "monthly": "회선별 월간 비교",
+    "operations": "종합 운영 보고서",
     "projects": "프로젝트",
     "import": "네트워크 자료 가져오기",
     "grid": "데이터 편집",
     "prepare": "데이터 전처리",
     "analysis": "회선 용량 분석",
     "traffic": "방향별 트래픽과 피크",
+    "investment": "가상 견적을 적용한 경영진 투자 검토",
     "review": "회선 증설 검토서",
     "contracts": "회선 계약과 비용 비교",
     "history": "작업 이력",
@@ -97,9 +99,13 @@ def capture(page, entry, output):
         click(name, page.locator("aside.rail"))
 
     def snap(name, anchor=None):
-        expect(page.locator(".busy, .toast, .connect, dialog[open]")).to_have_count(0)
+        expect(page.locator(".busy, .toast, .connect, dialog[open]:not(.reportDialog)")).to_have_count(0)
+        showing_report = name in ("review", "operations", "investment")
+        expect(page.locator(".reportDialog[open]")).to_have_count(int(showing_report))
         page.mouse.move(1, 1)
-        if anchor is None:
+        if showing_report:
+            expect(page.locator(".reportSheet")).to_be_in_viewport()
+        elif anchor is None:
             page.evaluate("window.scrollTo(0,0)")
         else:
             anchor.evaluate("el => window.scrollBy(0, el.getBoundingClientRect().top - 92)")
@@ -128,9 +134,32 @@ def capture(page, entry, output):
     click("합성 예제 3회선 · 2개월 불러오기", panel)
     expect(panel.locator(".linkFile")).to_have_count(6)
     click("월별 재분석", panel)
-    expect(panel.locator("tbody tr")).to_have_count(6, timeout=90000)
-    expect(panel.locator("tbody tr").first).to_contain_text("2026-02")
-    snap("monthly", panel.locator(".trafficStats"))
+    comparison = panel.locator(".contractBody > .scroll tbody tr")
+    expect(comparison).to_have_count(6, timeout=90000)
+    expect(comparison.first).to_contain_text("2026-02")
+    snap("monthly", panel.locator(".resultHeader"))
+    click("보고서 만들기", panel)
+    report = page.get_by_role("dialog", name="보고서 미리보기")
+    preview = report.locator(".reportSheet")
+    expect(preview).to_contain_text("합성 예제 포함")
+    expect(preview).to_contain_text("544 Mbps")
+    expect(preview.locator("article").last.locator("section")).to_have_count(6)
+    snap("operations")
+    report.get_by_label("표시 월").select_option(label="2026-01")
+    expect(preview.locator("article").last.locator("section")).to_have_count(3)
+    expect(preview).not_to_contain_text("2026-02")
+    with page.expect_download() as event:
+        click("HTML 저장", report)
+    download = event.value
+    if download.suggested_filename != "operations-engineering-2026-01.html":
+        raise ValueError("Unexpected report name")
+    html = download.path().read_text(encoding="utf-8")
+    if "네트워크 종합 운영 보고서" not in html or "2026-02" in html or secret in html:
+        raise ValueError("Unexpected report content")
+    download.delete()
+    click("결과로 돌아가기", report)
+    expect(panel.locator("dialog")).to_have_count(0)
+    expect(panel.get_by_label("표시 월")).to_have_value("2026-01")
     click("비교 초기화", panel)
     panel.locator(":scope > summary").click()
     click("새 프로젝트", page.locator(".heroTitle"))
@@ -160,14 +189,25 @@ def capture(page, entry, output):
     traffic = page.locator(".trafficReview")
     expect(traffic).to_contain_text("15:00, 16:00")
     snap("traffic", traffic.locator("h3").first)
-    review = page.locator(".lineReview")
+    click("보고서 만들기", page.locator(".resultHeader"))
+    review = page.get_by_role("dialog", name="보고서 미리보기")
+    expect(review.locator(".investment")).to_have_count(1)
+    quotes = review.locator(".reportSettings").first
+    quotes.locator("summary").click()
+    click("가상 견적 3개로 연습", quotes)
+    quotes.locator("summary").click()
+    expect(review.locator(".reportSheet")).to_contain_text("+552,000")
+    expect(review.locator(".bestQuote")).to_contain_text("B")
+    snap("investment")
+    click("엔지니어 상세", review)
     review.locator("summary").click()
     for field, value in zip(review.locator("input").all(), ["15", "12", "500", "750"], strict=True):
         field.fill(value)
     expect(review.locator("section")).to_have_count(7)
     expect(review).to_contain_text("1,253 Mbps")
-    snap("review", review.locator("summary"))
-    review.locator("summary").click()
+    expect(review.locator(".reportSheet")).not_to_contain_text("552,000")
+    snap("review")
+    click("결과로 돌아가기", review)
     plans = page.locator(".result .contracts:not(.lineReview)")
     plans.locator("summary").click()
     expect(plans).to_contain_text("+5,500원")
@@ -193,7 +233,7 @@ def run(build, output):
                 context = browser.new_context(
                     viewport=dict(width=SIZE[0], height=SIZE[1]), device_scale_factor=1,
                     locale="ko-KR", timezone_id="Asia/Seoul", color_scheme="light",
-                    service_workers="block", accept_downloads=False,
+                    service_workers="block", accept_downloads=True,
                 )
                 capture(context.new_page(), entry, output)
             finally:

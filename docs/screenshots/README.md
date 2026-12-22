@@ -18,13 +18,15 @@
 | --- | --- |
 | `home.png` | 시작 화면 |
 | `monthly.png` | 합성 3회선과 2개월 비교 결과 |
+| `operations.png` | 월별 비교에서 연 엔지니어용 종합 보고서 미리보기 |
 | `projects.png` | 합성 프로젝트 목록 |
 | `import.png` | 수신·송신 열 인식과 미리보기 |
 | `grid.png` | 가져온 데이터와 열 진단 |
 | `prepare.png` | 전처리 도구 |
 | `analysis.png` | 회선 용량 점검 결과와 그래프 |
 | `traffic.png` | 양방향 분석과 피크 |
-| `review.png` | 증설 검토서와 가정 |
+| `investment.png` | 가상 견적 3건을 적용한 단일 회선 경영진용 투자 검토 |
+| `review.png` | 분석 결과에서 연 엔지니어용 증설 검토서와 가정 |
 | `contracts.png` | 중소기업 회선 계약 예제와 비용 차이 |
 | `history.png` | 분석 및 데이터 버전 이력 |
 

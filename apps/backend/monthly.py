@@ -1,6 +1,8 @@
 """Monthly metrics from a single link export, without changing project history."""
 
+from calendar import monthrange
 from collections import defaultdict
+from datetime import timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -43,6 +45,15 @@ def split_months(table, mapping):
     return groups
 
 
+def covers_month(first, last, step):
+    # A fixed cadence may be offset from midnight. Check for a missing
+    # observation at either boundary in the timestamps' own time zone.
+    start = first.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    duration = timedelta(days=monthrange(first.year, first.month)[1])
+    interval = timedelta(seconds=step)
+    return first - start < interval and duration - (last - start) <= interval
+
+
 async def analyze_months(groups, options, cancel):
     mapping = options.mapping
     inbound = mapping.rx >= 0
@@ -60,12 +71,18 @@ async def analyze_months(groups, options, cancel):
             d["key"]: dict(
                 p95=d["metrics"]["p95"], peak=d["metrics"]["peak"],
                 above=d["metrics"]["aboveTarget"], n=d["n"], excluded=d["excluded"],
+                peakAt=d["peakAt"], unit=d["unit"],
+                repeatedHours=[h["hour"] for h in d["hourly"] if h["aboveDays"] >= 2],
             )
             for d in traffic["directions"]
         }
+        regular = traffic["timeStatus"] == "regular"
+        step = traffic["stepSeconds"]
+        start, end = traffic["labels"][0], traffic["labels"][-1]
         output.append(dict(
-            month=month, start=traffic["labels"][0], end=traffic["labels"][-1],
-            step=traffic["stepSeconds"], regular=traffic["timeStatus"] == "regular",
+            month=month, start=start, end=end, step=step, regular=regular,
+            fullMonth=regular and covers_month(data.date(start), data.date(end), step),
+            version=result["version"],
             **directions,
         ))
     return output
