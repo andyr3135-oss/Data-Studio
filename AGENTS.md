@@ -4,7 +4,7 @@ PRD.md와 DESIGN.md를 먼저 읽는다. AI 없이 오프라인 계산이 가능
 테스트는 격리된 저장소에서 진행한다. 통계 기준값, 두 엔진, 오류·보안 경계, 3개 해상도와 양 언어 및 테마를 검증한다. Windows 실검증이 남으면 MVP 완료로 표시하지 않는다. DEVELOPMENT_LOG.md와 라이선스 기록을 갱신한다.
 
 ## Network.Log 공개 기록
-이 호스트에서 승인된 외부 변경은 Portfolio-Data의 Data Studio 공개 기록 3종으로 제한한다. LAC와 다른 프로젝트의 기록, 수동 문구와 순서를 보존한다. 소스 저장소는 전송하지 않는다. Git은 상위 scripts/lac-git에 이 저장소의 절대 경로로 -C, --git-dir, --work-tree를 모두 지정해 사용한다.
+이 호스트에서 승인된 외부 변경은 Portfolio-Data의 Data Studio 공개 기록 3종으로 제한한다. LAC와 다른 프로젝트의 기록, 수동 문구와 순서를 보존한다. 소스 저장소는 사용자가 2026-12-22에 승인한 공개 GitHub 저장소(Data-Studio)의 main 브랜치로만 전송한다. 작업·체크포인트 브랜치, DB, 모델, 원자료는 전송하지 않는다. Git은 상위 scripts/lac-git에 이 저장소의 절대 경로로 -C, --git-dir, --work-tree를 모두 지정해 사용한다.
 - 작업 전 Portfolio-Data의 README.md와 docs/NETWORK_LOG.md를 읽는다. 중간 변경은 별도 브랜치, 완료 시 main에 단일 부모로 squash한다. 완료 표시가 없는 커밋과 병합 커밋은 이후 동기화도 보류한다.
 - 소개·기술·기능·검증이 바뀌면 같은 작업에서 portfolio/project.json을, 계획·범위·완료 조건·검증이 바뀌면 portfolio/roadmap.json의 해당 기능과 상위 상태 및 updated_on을 갱신한다. 완료 근거를 적고 미검증 환경은 명시한다.
 - 완료 커밋에 공개용 Portfolio-Change, Portfolio-Verification, Portfolio 제목을 기록한다. 계정, 주소, 경로, 비밀, 원자료, 로그와 커밋 식별자는 포함하지 않는다. 민감정보 자동 검사는 보조 수단이므로 직접 검토한다.
