@@ -78,7 +78,7 @@ export function Importer({
   w: Workspace;
   t: T;
   f: File | null;
-  done: () => void;
+  done: (analyze: boolean) => void;
   pick: (file: File | null) => void;
 }) {
   const [settings, set] = useState<Settings>({
@@ -156,7 +156,7 @@ export function Importer({
     </label>
   );
   const auto: [string, string] = ["auto", t("자동 감지", "Auto")];
-  const commit = async () => {
+  const commit = async (analyze = false) => {
     if (
       w.head &&
       !confirm(
@@ -172,7 +172,7 @@ export function Importer({
     wait(true);
     try {
       await upload(mode);
-      done();
+      done(analyze);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -331,16 +331,25 @@ export function Importer({
                 "First six rows · source retained separately.",
               )}
             </small>
-            <button
-              className="primary"
-              disabled={busy || !!(selected && mappingError(selected, t))}
-              onClick={commit}
-            >
-              {busy
-                ? t("저장 중…", "Saving…")
-                : t("가져오기 확정", "Confirm import")}
-              <ArrowRight />
-            </button>
+            <div className="row wrap">
+              <button
+                disabled={busy || !!(selected && mappingError(selected, t))}
+                onClick={() => commit(false)}
+                title={t("표를 먼저 직접 고친 뒤 분석합니다.", "Edit the table first, analyze later.")}
+              >
+                {t("가져오기 확정", "Confirm import")}
+              </button>
+              <button
+                className="primary"
+                disabled={busy || !!(selected && mappingError(selected, t))}
+                onClick={() => commit(true)}
+              >
+                {busy
+                  ? t("저장 중…", "Saving…")
+                  : t("가져와서 바로 분석", "Import and analyze")}
+                <ArrowRight />
+              </button>
+            </div>
           </div>
         </>
       ) : (

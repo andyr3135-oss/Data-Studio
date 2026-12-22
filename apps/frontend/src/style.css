@@ -3169,3 +3169,133 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
+
+/* ── Guided pipeline and executive report preview ── */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.stepper li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.stepper li > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.stepper small {
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.stepper .dot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.stepper .dot svg {
+  width: 15px;
+  height: 15px;
+}
+.stepper li.now {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--ring);
+}
+.stepper li.now .dot {
+  background: var(--pale);
+  border-color: var(--accent);
+}
+.stepper li.done {
+  color: var(--text);
+}
+.stepper li.done .dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--panel);
+}
+.stepper li.skipped.done .dot {
+  background: var(--raised);
+  border-color: var(--line);
+  color: var(--sub);
+}
+.headline > button {
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+}
+.execDialog {
+  width: min(1100px, 96vw);
+  height: min(92vh, 1400px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  overflow: hidden;
+}
+.execDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.execDialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.execDialog > header b {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.execDialog > header b svg {
+  color: var(--accent);
+}
+.execDialog iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #e9edf3;
+}
+.execDialog > footer {
+  padding: 8px 14px;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .headline {
+    flex-wrap: wrap;
+  }
+  .headline > button {
+    margin-left: 0;
+    width: 100%;
+  }
+}

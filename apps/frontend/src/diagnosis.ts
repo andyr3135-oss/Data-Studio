@@ -269,6 +269,8 @@ export function rScript(d: Diagnosis, cols: string[], file: string, t: T) {
       out.push(`cor(m, use = "pairwise.complete.obs"); cor(m, method = "spearman", use = "pairwise.complete.obs")`);
     } else if (run.method === "correlation") {
       out.push("", `cor.test(num(df[[${x}]]), num(df[[${y}]]))`);
+    } else if (run.method === "regression") {
+      out.push("", `summary(lm(num(df[[${y}]]) ~ num(df[[${x}]])))`);
     } else if (run.method === "anova") {
       out.push("", `summary(aov(num(df[[${x}]]) ~ factor(df[[${y}]])))`);
     } else if (run.method === "trend" && run.early) {
@@ -300,6 +302,8 @@ export function pyScript(d: Diagnosis, cols: string[], file: string, t: T) {
       out.push("", `m = pd.DataFrame({c: num(c) for c in [${pick.join(", ")}]})`, `m.corr(), m.corr(method="spearman")`);
     } else if (run.method === "correlation") {
       out.push("", `pair = pd.DataFrame({"x": num(${x}), "y": num(${y})}).dropna()`, `stats.pearsonr(pair.x, pair.y)`);
+    } else if (run.method === "regression") {
+      out.push("", `pair = pd.DataFrame({"x": num(${x}), "y": num(${y})}).dropna()`, `stats.linregress(pair.x, pair.y)`);
     } else if (run.method === "anova") {
       out.push("", `g = pd.DataFrame({"v": num(${x}), "g": df[${y}].str.strip()}).dropna().query("g != ''")`);
       out.push(`stats.f_oneway(*[s.v for _, s in g.groupby("g")])`);
@@ -352,6 +356,16 @@ export function transcript(d: Diagnosis, cols: string[], t: T): Entry[] {
         lines: [
           `F(${fmt(m.df ?? null, 0)}, ${fmt(m.df2 ?? null, 0)}) = ${fmt(m.f ?? null, 3)}, Pr(>F) ${pValue(m.p)}, eta² ${fmt(m.eta ?? null, 4)}`,
           ...(run.points ?? []).map(([g, mean]) => `  ${String(g)}: mean ${fmt(Number(mean))} · n ${(run.counts ?? []).find(([k]) => k === g)?.[1] ?? "—"}`),
+          meta,
+        ],
+      };
+    if (run.method === "regression")
+      return {
+        run: index, source,
+        command: `lm(df[[${lit(y)}]] ~ df[[${lit(x)}]])`,
+        lines: [
+          `slope ${fmt(m.slope ?? null, 4)} · 95% CI ${fmt(m.low ?? null, 4)} ~ ${fmt(m.high ?? null, 4)} · intercept ${fmt(m.intercept ?? null, 4)}`,
+          `R² ${fmt(m.r2 ?? null, 4)} · t ${fmt(m.t ?? null, 3)} · p ${pValue(m.p)}`,
           meta,
         ],
       };

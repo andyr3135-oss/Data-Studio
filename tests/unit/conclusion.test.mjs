@@ -74,3 +74,16 @@ test("cost gaps are cuts, not gains", () => {
   assert.equal(worst.values.cut, 500);
   assert.match(itemText(worst, ["비용", "부서", "날짜"], t).body, /줄어듭니다/);
 });
+
+test("executive report has the standard sections and escapes every user string", async () => {
+  const { executiveReport } = await import("../../apps/frontend/src/report.ts");
+  const cols = ["매출", "<i>지역</i>", "주문일"];
+  const d = base([summary(0, 485, 60, 250), trend(0, 0.2), anova(0, 0.001, [["서울", 535, 40], ["<b>대전</b>", 441, 40], ["부산", 480, 40]])]);
+  const r = readout(d, cols, {});
+  const html = executiveReport({ d, r, cols, project: "<script>x</script>", projectId: 3, t, lang: "ko", brief: { meaning: "<u>뜻</u>", next: "다음", signal: "bzGap" }, polarity: {}, created: new Date("2026-12-22T09:00:00") });
+  for (const part of ["핵심 요약", "주요 지표", "강점·약점·기회·위험 분석", "실행 로드맵", "데이터 신뢰도", "분석 방법과 용어", "계산 기록", "R 재현 스크립트"]) assert.ok(html.includes(part), part);
+  assert.ok(!/<script>|<b>대전|<i>지역|<u>뜻/.test(html));
+  assert.ok(html.includes("&lt;script&gt;x&lt;/script&gt;") && html.includes("DS-3-V1-20261222"));
+  assert.equal((html.match(/<svg /g) ?? []).length, 2);
+  assert.ok(html.includes("▲ 20%") && html.includes(">담당<") && html.includes(">기한<"));
+});

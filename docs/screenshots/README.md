@@ -31,3 +31,18 @@
 | `history.png` | 분석 및 데이터 버전 이력 |
 
 표의 파일명은 캡처 대상 목록이다. 기존 날짜가 붙은 사진은 보관하며 자동 캡처에 재사용하지 않는다. 최신 촬영에 실패하면 이전 사진이 남고 해당 실행 결과에 갱신 보류를 표시한다.
+
+## README 갤러리
+
+`python -m scripts.readme_gallery`가 임시 저장소와 합성 매출 자료로 1440×900 한국어 화면을 `readme/`에 저장한다. 2026-12-22에 11장 모두 육안 확인했다.
+
+| 파일명 | 촬영할 화면 |
+| --- | --- |
+| `readme/hero.png` | 결론 화면과 보고서 표지를 합친 대표 배너 |
+| `readme/import.png` | 미리보기와 ‘가져와서 바로 분석’ |
+| `readme/running.png` | 통계 분석 진행 단계 |
+| `readme/conclusion.png` · `conclusion-dark.png` | 결론과 향후 계획(라이트·다크) |
+| `readme/plan.png` | 기간별 실행 계획 |
+| `readme/report.png` · `report-swot.png` | 앱 안의 보고서 미리보기 |
+| `readme/report-cover.png` | 보고서 표지 단독 |
+| `readme/check.png` · `bench.png` | 데이터 점검, 분석 작업대 |

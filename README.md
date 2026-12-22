@@ -1,31 +1,233 @@
-# Data Studio 0.1.0
+<p align="center">
+  <img src="docs/screenshots/readme/hero.png" alt="Data Studio 대표 화면: 결론과 향후 계획 화면과 A4 분석 보고서 표지">
+</p>
 
-엑셀과 CSV를 열어 표를 수정하고 질문을 선택하면 R 또는 Python이 계산하는 로컬 분석 도구다. 실제 데이터는 선택한 PC에 저장된다. **첫 실행 가능 개발판**으로, Windows 실기 검증과 상용 배포 검토가 남아 있다.
+Data Studio
+===========
 
-## 프로젝트 소개와 구현 기능
+**엑셀을 넣으면 통계 분석 → AI 해석 → 결론과 실행 계획 → 보고서까지 한 번에 만드는 로컬 분석 도구**
 
-Data Studio는 기존 모니터링 도구의 결과를 파일로 받아 표를 정리하고 회선 증설의 근거를 검토할 수 있는 프로젝트다. 장비 접속과 자동 수집은 범위에서 제외한다.
+통계를 몰라도 데이터에서 **무엇이 잘되고(강점), 무엇이 뒤처지는지(약점)**, 키울 기회와 주의할 위험을 읽고, 이번 주부터 다음 분기까지의 실행 계획을 목표 수치와 함께 받습니다. 모든 수치는 R 또는 Python이 이 PC에서 계산하고, 로컬 AI는 숫자 없이 해석 문장만 씁니다.
 
-- **자료 관리** — 한글 CSV·Excel 등 미리보기와 열 연결, 표 편집, 결측 처리, 계산 열, 원본·버전 및 작업 이력 관리
-- **통계 분석** — 기술통계, 상관관계, 단순회귀, t 검정, 일원분산분석, 그래프와 CSV·Excel 내보내기, HTML 보고서 미리보기와 저장
-- **네트워크 검토** — 방향별 백분위수와 반복 피크, 트래픽 추세, 중소기업 계약 예제와 비용 비교, 업체별 비용과 발주 시점을 비교하는 경영진용 투자 검토, 방향별 부하와 장애 대응을 다루는 엔지니어용 기술 보고서, 여러 회선의 월별 비교
+![version](https://img.shields.io/badge/version-0.1.0-3b4fd8)
+![stage](https://img.shields.io/badge/stage-첫%20실행%20가능%20개발판-f59e0b)
+![React](https://img.shields.io/badge/React%2019-TypeScript-2f74c0)
+![FastAPI](https://img.shields.io/badge/FastAPI-SQLite-0e9f6e)
+![engines](https://img.shields.io/badge/engines-R%204%20%C2%B7%20Python%20SciPy-276dc3)
+![AI](https://img.shields.io/badge/local%20AI-Qwen2.5%201.5B%20(선택)-7c3aed)
+![i18n](https://img.shields.io/badge/한국어%20%2F%20English-Light%20%2F%20Dark-475569)
 
-## 기술 스택
+[한 번에 이어지는 흐름](#한-번에-이어지는-흐름) · [주요 기능](#주요-기능) · [아키텍처](#아키텍처) · [화면 갤러리](#화면-갤러리) · [보고서](#분석-보고서) · [검증 기록](#검증-기록) · [로드맵](#개발-진행도와-로드맵) · [빠른 시작](#빠른-시작)
+
+> [!IMPORTANT]
+> 첫 실행 가능 개발판입니다. Ubuntu Chromium에서 검증했으며 **Windows 11 실기 검증과 실제 업무 자료에서의 판정 기준 검토는 남아 있습니다.** 강점·약점 판정은 일반적인 기준값(변화 10%, 집중도 50%, 상관 0.7, 유의수준 0.05)을 사용합니다.
+
+> [!NOTE]
+> 장비 접속·자동 수집·외부 AI 전송을 하지 않습니다. 가져온 파일은 선택한 PC의 SQLite에만 저장되고, 서버는 루프백 주소와 실행 토큰으로만 열립니다.
+
+<p align="center"><img src="docs/screenshots/readme/conclusion.png" alt="결론과 향후 계획: 한 줄 결론, 진행 단계, 로컬 AI 요약, 판단 기준, 강점과 약점 카드"></p>
+
+한 번에 이어지는 흐름
+--------------------
+
+```mermaid
+flowchart LR
+    A["엑셀 · CSV<br/>미리보기와 열 확인"] -->|가져와서 바로 분석| B["통계 분석<br/>R 또는 Python"]
+    B --> C["AI 해석<br/>로컬 모델 · 숫자 없음"]
+    C --> D["결론과 실행 계획<br/>강점 · 약점 · 기회 · 위험"]
+    D --> E["분석 보고서<br/>A4 · HTML · PDF"]
+    B -.-> F["데이터 점검<br/>품질 · 해결점"]
+    B -.-> G["분석 작업대<br/>R 스크립트 · 콘솔 · 플롯"]
+```
+
+| 단계 | 사용자가 하는 일 | Data Studio가 하는 일 |
+| --- | --- | --- |
+| ① 가져오기 | 파일을 놓고 **가져와서 바로 분석** | 인코딩·구분자·첫 행·열 유형 감지, 원본 보존 |
+| ② 통계 분석 | 기다리기 (진행 단계 표시) | 기술통계, 상관 선별, 회귀, 일원분산분석, 기간 추세를 승인된 엔진으로 계산 |
+| ③ AI 해석 | 기다리기 (모델이 없으면 자동 건너뜀) | 검증된 관찰 중 하나를 골라 쉬운 문장과 다음 행동으로 설명 |
+| ④ 결론과 계획 | 열마다 **높을수록/낮을수록 좋음** 확인 | 강점·약점·기회·위험 분류, 이번 주·이번 달·다음 분기·정기 점검 계획과 목표 수치 |
+| ⑤ 보고서 | **보고서 보기 → 인쇄 · PDF** | 표지·핵심 요약·KPI·차트·SWOT·실행 로드맵(담당·기한 칸)·신뢰도·부록 |
+
+<table>
+  <tr><th>가져와서 바로 분석</th><th>진행 단계</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/readme/import.png" alt="파일 미리보기와 가져와서 바로 분석 버튼"></td>
+    <td><img src="docs/screenshots/readme/running.png" alt="데이터 확인, 통계 분석, AI 해석, 결론과 보고서 진행 단계"></td>
+  </tr>
+  <tr><th>기간별 실행 계획</th><th>다크 테마</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/readme/plan.png" alt="이번 주, 이번 달, 다음 분기, 정기 점검으로 나눈 실행 계획과 목표"></td>
+    <td><img src="docs/screenshots/readme/conclusion-dark.png" alt="다크 테마의 결론 화면"></td>
+  </tr>
+</table>
+
+주요 기능
+--------
+
+| 영역 | 기능 | 엔진 | 상태 |
+| --- | --- | --- | --- |
+| 결론과 향후 계획 | 한 줄 결론, 강점·약점·기회·위험, 기간별 실행 계획과 목표 수치, 열별 판단 기준 | R · Python 결과 → TypeScript 규칙 | 구현 |
+| 분석 보고서 | 표지·문서 번호, 핵심 요약·KPI 카드, 지표표, 막대 차트, SWOT, 실행 로드맵, 데이터 신뢰도, 용어·계산 기록·R 재현 스크립트 | 브라우저 렌더링 · A4 인쇄 | 구현 |
+| 로컬 AI 해석 | 고정 신호 문장 중 선택, 숫자 금지, 60초 제한, 없으면 기본 해설 | llama-cpp · Qwen2.5 1.5B | 선택 설치 |
+| 자료 관리 | 한글 CSV·XLSX·JSON 미리보기, 열 연결, 표 편집, 결측·변환·계산 열, 원본·버전·이력 | FastAPI · SQLite · openpyxl | 구현 |
+| 통계 분석 | 기술통계, Pearson 상관, 단순회귀, t 검정 3종, 일원분산분석, 그래프·CSV·Excel 내보내기 | R · NumPy/SciPy | 구현 |
+| 분석 작업대 | RStudio형 재현 스크립트, 콘솔 기록, 플롯, 환경 패널 | R · Python | 구현 |
+| 네트워크 검토 | 방향별 P95·피크·추세, 회선 계약 예제, 경영진 투자 검토, 엔지니어 증설 검토서, 월별 다회선 비교 | R · Python | 구현 |
+| 배포 | Windows 설치·시작·종료 스크립트, 오프라인 wheelhouse | PowerShell | Windows 실기 미검증 |
+
+아키텍처
+--------
+
+```mermaid
+flowchart LR
+    U["사용자<br/>브라우저"] --> W["웹 화면<br/>React · TypeScript · Vite"]
+    W -->|"루프백 · 실행 토큰 · CSRF"| API["로컬 서비스<br/>FastAPI · Pydantic"]
+    API --> DB[("SQLite<br/>원본 · 버전 · 이력")]
+    API --> ENG{"승인된 분석 명세"}
+    ENG --> R["Rscript<br/>jsonlite"]
+    ENG --> PY["Python<br/>NumPy · SciPy"]
+    API -.선택.-> LLM["로컬 모델<br/>llama-cpp · GGUF"]
+    W --> RO["결론 규칙<br/>readout.ts"]
+    RO --> REP["분석 보고서<br/>report.ts · A4"]
+```
+
+- 분석은 승인된 메서드와 파라미터만 실행하며 임의 코드 실행을 받지 않습니다. 프로세스는 한 번에 하나, 20초 제한과 512 MiB 메모리 감시가 적용됩니다.
+- 결론 문장의 모든 숫자는 엔진 결과에서 오며, 로컬 모델에는 숫자가 없는 고정 신호 코드만 전달합니다.
+- 보고서의 모든 사용자 문자열은 이스케이프하고, 미리보기는 스크립트가 막힌 iframe에서 엽니다.
+
+화면 갤러리
+----------
+
+### 결론 · 데이터 점검 · 분석 작업대
+
+<table>
+  <tr><th>데이터 점검</th><th>분석 작업대</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/readme/check.png" alt="자료 준비 점수와 핵심 진단, 해결점"></td>
+    <td><img src="docs/screenshots/readme/bench.png" alt="R 재현 스크립트, 환경, 콘솔, 플롯 4분할 작업대"></td>
+  </tr>
+</table>
+
+### 자료 관리
+
+<table>
+  <tr><th>홈</th><th>데이터 가져오기</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/home.png" alt="홈 화면과 합성 예제"></td>
+    <td><img src="docs/screenshots/import.png" alt="수신·송신 열 인식과 미리보기"></td>
+  </tr>
+  <tr><th>데이터 편집</th><th>데이터 전처리</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/grid.png" alt="표 편집과 열 진단"></td>
+    <td><img src="docs/screenshots/prepare.png" alt="결측 처리와 변환 도구"></td>
+  </tr>
+</table>
+
+### 네트워크 회선 검토
+
+<table>
+  <tr><th>회선 용량 분석</th><th>양방향 피크와 추세</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/analysis.png" alt="회선 용량 점검 결과와 그래프"></td>
+    <td><img src="docs/screenshots/traffic.png" alt="수신·송신 피크와 추세"></td>
+  </tr>
+  <tr><th>경영진용 투자 검토</th><th>엔지니어용 증설 검토서</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/investment.png" alt="가상 견적 3건 비교"></td>
+    <td><img src="docs/screenshots/review.png" alt="증설 검토서와 가정"></td>
+  </tr>
+  <tr><th>월별 다회선 비교</th><th>중소기업 회선 계약 예제</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/monthly.png" alt="합성 3회선 2개월 비교"></td>
+    <td><img src="docs/screenshots/contracts.png" alt="회선 계약 예제와 비용 차이"></td>
+  </tr>
+</table>
+
+모든 화면은 합성 자료와 임시 저장소로 촬영했습니다. `python -m scripts.readme_gallery`(결론·보고서)와 `python -m scripts.network_log_check`(나머지)로 다시 만들 수 있습니다. [화면 기록](docs/screenshots/README.md)
+
+분석 보고서
+----------
+
+대기업 분석 보고서에서 흔히 쓰는 순서를 따릅니다. 앱 안에서 바로 열어 보고, HTML로 저장하거나 인쇄 창에서 PDF로 저장합니다.
+
+| 순서 | 구성 | 내용 |
+| --- | --- | --- |
+| 표지 | 제목 · 메타 정보 | 작성일, 분석 대상(행·열), 관측 기간, 계산 엔진, 자료 버전, 문서 번호, 내부 검토용 표시 |
+| 01 | 핵심 요약 | 한 줄 결론, KPI 카드 4개(자료 준비 점수·강점·약점·위험·실행 과제), AI 해석, 핵심 메시지 |
+| 02 | 주요 지표 | 지표별 판단 기준·평균·중앙값·범위·건수·기간 변화(▲▼), 항목별 평균 막대와 전체 평균선, 기간 변화율 차트 |
+| 03 | SWOT 분석 | 강점·약점·기회·위험 2×2 |
+| 04 | 실행 로드맵 | 시점·과제·목표(KPI)·확인 방법·**담당·기한 기입란** |
+| 05 | 데이터 신뢰도 | 준비 점수와 감점 항목·조치 |
+| 부록 A~C | 방법과 용어 · 계산 기록 · R 재현 스크립트 | 비전공자용 용어 풀이, 엔진 출력 원문, 같은 결과를 재현하는 스크립트 |
+
+<table>
+  <tr><th>보고서 미리보기</th><th>SWOT과 차트</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/readme/report.png" alt="앱 안의 보고서 미리보기와 표지, 핵심 요약"></td>
+    <td><img src="docs/screenshots/readme/report-swot.png" alt="기간 변화 차트와 강점·약점·기회·위험 분석"></td>
+  </tr>
+</table>
+
+검증 기록
+--------
+
+| 날짜 | 범위 | 결과 |
+| --- | --- | --- |
+| 2026-12-22 | 가져와서 바로 분석 → 통계 → AI 해석 → 결론 → 보고서 한 번에 진행, 보고서 섹션·차트·이스케이프·HTML 저장 | Playwright 통과, A4 7쪽 한·영 육안 검토 |
+| 2026-12-22 | 강점·약점 분류, 판단 기준 변경 시 재분류, R·Python 결론 일치 | Node 단위 시험 50건, pytest 79건 통과 |
+| 2026-12-22 | 4개 해상도 × 두 언어 × 두 테마 결론 화면 | 16개 조합 세 차례 육안 검토 |
+| 2026-12-22 | 분석 워크벤치: 두 엔진 진단 일치, R 재현 스크립트 결과 일치, 로컬 모델 요약 | 통과 |
+| 2026-12-15 ~ 12-21 | 회선 용량·투자·증설·월별 비교 보고서, HTML·PDF 출력 | 통과 ([검증 범위](docs/VERIFICATION.md)) |
+
+[날짜별 개발일지](DEVELOPMENT_LOG.md) · [테스트 결과](docs/test-results/) · [검증 범위](docs/VERIFICATION.md) · [Network.Log 관리 방법](docs/NETWORK_LOG.md)
+
+개발 진행도와 로드맵
+------------------
+
+| 단계 | 내용 | 상태 |
+| --- | --- | --- |
+| 1 | 자료 관리·통계 분석·HTML 보고서 | 완료 |
+| 2 | 네트워크 회선 검토와 경영진·엔지니어 보고서 | 완료 |
+| 3 | 분석 워크벤치, 결론과 향후 계획, 분석 보고서 | Ubuntu 검증 완료 |
+| 남은 검증 | Windows 11 실기, 한국어 Excel 원본, 시스템 인쇄 창, 실제 업무 자료에서의 판정 기준 | 진행 예정 |
+
+[로드맵 상세](ROADMAP.md)
+
+빠른 시작
+--------
+
+### 1. Ubuntu에서 소스로 실행
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+(cd apps/frontend && npm ci --ignore-scripts --no-audit && npm run build)
+python run.py
+```
+
+터미널에 표시되는 비공개 주소로 접속합니다. **새 프로젝트 → 파일 선택 → 가져와서 바로 분석**을 누르면 결론과 보고서까지 이어집니다.
+
+### 2. Windows 11
+
+```powershell
+.\scripts\Setup.ps1 -Online -InstallJsonlite
+.\scripts\Start.ps1
+```
+
+자세한 설치·오프라인 준비는 아래 [Windows 11에서 시작](#windows-11에서-시작)을 봅니다.
+
+### 3. 기술 스택
 
 | 영역 | 기술 |
 | --- | --- |
 | 웹 화면 | React, TypeScript, Vite, Apache ECharts |
 | 로컬 서비스와 저장 | Python, FastAPI, Pydantic, SQLite, openpyxl |
 | 통계 엔진 | R, jsonlite, NumPy, SciPy |
+| 로컬 AI (선택) | llama-cpp-python, Qwen2.5 1.5B Instruct GGUF |
 | 개발·검증 | PowerShell, pytest, Node.js, Playwright Chromium |
 
-## 개발 상태와 기록
-
-개발 및 검증 중이다. 공개 자료는 Network.Log의 Data Studio 프로젝트에 연결하며 실제 완료 근거와 미검증 범위를 구분한다. Ubuntu의 Chromium에서 표 편집, 회선 보고서 재진입, HTML 저장과 저장본의 PDF 출력을 확인했다. Windows 11 실기, 한국어 Excel 원본, 시스템 인쇄 창 검증은 남아 있다.
-
-[날짜별 개발일지](DEVELOPMENT_LOG.md) · [테스트 결과](docs/test-results/) · [검증 범위](docs/VERIFICATION.md) · [화면 기록](docs/screenshots/README.md) · [Network.Log 관리 방법](docs/NETWORK_LOG.md)
-
-개발 환경 설치 후 프로젝트 루트에서 `python -m scripts.network_log_check`로 관련 테스트와 1920×1080 촬영을 실행한다. 변경 시 반복하려면 `--watch`를 붙인다. 성공한 화면만 `docs/screenshots/`에 반영하며 게시와 배포는 수행하지 않는다.
+상세 사용 안내
+=============
 
 ## 파일을 넣고 바로 읽기
 

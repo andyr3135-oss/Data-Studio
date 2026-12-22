@@ -37,19 +37,39 @@ def main():
                 dict(name="sales.csv", mimeType="text/csv", buffer=sample_csv())
             )
             expect(p.locator(".importPanel")).to_contain_text("방문자")
-            button(p, "가져오기 확정").click()
-            expect(p.locator(".gridLayout")).to_be_visible()
+            shot(p, "import", full=False)
+            # One click: import → statistics → AI interpretation → conclusion.
+            button(p, "가져와서 바로 분석").click()
+            expect(p.locator(".stepper")).to_be_visible()
+            shot(p, "running", full=False)
 
             nav = lambda: p.get_by_role("button", name="결론과 향후 계획").first.click()
             tab = lambda name: p.get_by_role("tab", name=name).click()
-            nav()
-            expect(p.locator(".wbEmpty")).to_be_visible()
-            shot(p, "empty")
+            expect(p.locator(".conclusion .headline")).to_be_visible(timeout=60000)
+            expect(p.locator(".stepper li.done")).to_have_count(4, timeout=180000)
+            if p.locator(".stepper li.skipped").count() == 0:
+                text = p.locator(".wbBrief .meaning").inner_text()
+                assert text and not any(c.isdigit() for c in text), text
             expect(p.locator(".segmented [aria-pressed=true]")).to_have_text("R")
-            button(p, "분석 시작").click()
+            shot(p, "conclusion", full=False)
+
+            # The executive report opens in the app.
+            p.locator(".headline").get_by_role("button", name="보고서 보기").click()
+            frame = p.frame_locator(".execDialog iframe")
+            for part in ["핵심 요약", "주요 지표", "강점·약점·기회·위험 분석", "실행 로드맵", "데이터 신뢰도", "분석 방법과 용어", "R 재현 스크립트"]:
+                expect(frame.locator("h2", has_text=part)).to_be_visible()
+            expect(frame.locator(".chart svg")).to_have_count(2)
+            expect(frame.locator(".cover h1")).to_have_text("<b>진단</b> 시험")
+            assert frame.locator("thead th", has_text="담당").count() == 1
+            p.wait_for_timeout(300)
+            p.screenshot(path=OUT / "workbench-report.png")
+            with p.expect_download() as saved:
+                p.locator(".execDialog").get_by_role("button", name="HTML 저장").click()
+            doc = saved.value.path().read_text(encoding="utf-8")
+            assert "<b>진단</b>" not in doc and "&lt;b&gt;진단&lt;/b&gt;" in doc and "<script" not in doc
+            p.locator(".execDialog").get_by_role("button", name="닫기").click()
 
             # Plain-language conclusion is the first view.
-            expect(p.locator(".conclusion .headline")).to_be_visible(timeout=60000)
             head = p.locator(".conclusion .headline p").inner_text()
             assert "늘었습니다" in head and "다만" in head, head
             strengths = p.locator(".kind.strength").inner_text()
@@ -97,18 +117,15 @@ def main():
             expect(p.locator(".consolePane .source").first).to_contain_text("Python")
             tab("결론과 계획")
 
-            if brief:
-                button(p, "요약 만들기").click()
-                expect(p.locator(".wbBrief .meaning")).to_be_visible(timeout=180000)
-                text = p.locator(".wbBrief .meaning").inner_text()
-                assert not any(c.isdigit() for c in text), text
 
+            p.locator(".toolbar, .wbToolbar").get_by_role("button", name="보고서 보기").click()
             with p.expect_download() as report:
-                button(p, "보고서 HTML").click()
+                p.locator(".execDialog").get_by_role("button", name="HTML 저장").click()
             html = report.value.path().read_text(encoding="utf-8")
             assert "<b>진단</b>" not in html and "&lt;b&gt;진단&lt;/b&gt;" in html
-            assert "<script" not in html and "한눈에 보는 결론" in html and "실행 계획" in html
-            assert "핵심 진단과 해결점" in html and "aov(" in html and "매출: 높을수록 좋음" in html
+            assert "<script" not in html and "실행 로드맵" in html and "aov(" in html and "매출=높을수록 좋음" in html
+            assert "‘대전’의 ‘매출’이 가장 뒤처집니다" in html
+            p.locator(".execDialog").get_by_role("button", name="닫기").click()
 
             for w, h in SIZES:
                 p.set_viewport_size({"width": w, "height": h})

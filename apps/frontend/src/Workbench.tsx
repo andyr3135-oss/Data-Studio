@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { executiveReport } from "./report";
 import {
   ArrowRight,
   Braces,
+  BookOpen,
+  Check,
   Compass,
   Lightbulb,
   ListChecks,
@@ -78,7 +81,8 @@ const BUSINESS: Record<string, string> = {
   concentration: "bzConcentration", volatile: "bzVolatile", lever: "bzLever", drag: "bzDrag",
 };
 
-function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, briefCard }: {
+function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, briefCard, onReport }: {
+  onReport: () => void;
   r: Readout;
   cols: string[];
   t: T;
@@ -86,7 +90,7 @@ function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, brie
   setPolarity: (i: number, p: Polarity) => void;
   measures: number[];
   network: number[];
-  briefCard: React.ReactNode;
+  briefCard: ReactNode;
 }) {
   const kinds = kindLabel(t), horizons = horizonLabel(t), pols = polarityLabel(t);
   const notes = r.items.filter((i) => i.kind === "note");
@@ -98,7 +102,12 @@ function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, brie
           <small>{t("한 줄 결론", "In one line")}</small>
           <p>{headline(r, cols, t)}</p>
         </div>
+        <button className="primary large" onClick={onReport}>
+          <BookOpen />
+          {t("보고서 보기", "View report")}
+        </button>
       </section>
+      {briefCard}
       <section className="panel directions">
         <div>
           <b>{t("판단 기준", "What counts as good")}</b>
@@ -143,7 +152,6 @@ function Conclusion({ r, cols, t, polarity, setPolarity, measures, network, brie
           );
         })}
       </div>
-      {briefCard}
       <section className="panel actionPlan">
         <header className="row between">
           <h2><ListChecks />{t("실행 계획", "Action plan")}</h2>
@@ -261,8 +269,10 @@ function Plot({ run, cols, t }: { run: Run | undefined; cols: string[]; t: T }) 
 }
 
 export function Workbench({
-  w, t, lang, r, go, recommend,
+  w, t, lang, r, go, recommend, autorun = false, started,
 }: {
+  autorun?: boolean;
+  started?: () => void;
   w: Workspace;
   t: T;
   lang: string;
@@ -281,6 +291,12 @@ export function Workbench({
   const [done, mark] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<"conclusion" | "check" | "bench">("conclusion");
+  // The guided pipeline: data → statistics → AI interpretation → report.
+  const [pipeline, setPipeline] = useState<null | "stats" | "ai" | "done">(null);
+  const [created, setCreated] = useState(() => new Date());
+  const autoBrief = useRef(false);
+  const preview = useRef<HTMLDialogElement>(null);
+  const [previewing, setPreviewing] = useState(false);
   const store = `ds-polarity-${w.id}`;
   const [named, setNamed] = useState<Record<string, Polarity>>(() => {
     try {
@@ -327,11 +343,14 @@ export function Workbench({
     try {
       const out: Diagnosis = await api(`projects/${w.id}/diagnose`, { rev: w.head, engine, job: job.current });
       setD(out);
+      setCreated(new Date());
       mark({});
       pick(Math.max(0, out.runs.findIndex((x) => x.method !== "screen")));
       setView("conclusion");
     } catch (e) {
       const code = (e as Error).message;
+      autoBrief.current = false;
+      setPipeline(null);
       setError(
         {
           cancelled: t("진단을 취소했습니다.", "Review cancelled."),
@@ -368,12 +387,35 @@ export function Workbench({
       setState("");
     }
   }
-  const html = () => {
-    if (!d || !ro) return "";
-    const pols = polarityLabel(t);
-    const directions = ro.measures.map((i) => `${cols[i]}: ${pols[polarity[i] ?? guessPolarity(cols[i] ?? "", d.network?.includes(i) ?? false)]}`).join(" · ");
-    return reportHTML(d, cols, w.name, t, brief, lang, readoutHTML(ro, cols, t, esc, directions));
-  };
+  const html = () =>
+    d && ro
+      ? executiveReport({ d, r: ro, cols, project: w.name, projectId: w.id, t, lang, brief, polarity, created })
+      : "";
+  // Import-and-analyze runs the whole pipeline once without further clicks.
+  useEffect(() => {
+    if (!autorun || d || state) return;
+    started?.();
+    start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autorun]);
+  useEffect(() => {
+    if (!d || !ro || !pipeline || pipeline === "done" || state) return;
+    if (autoBrief.current) {
+      autoBrief.current = false;
+      setPipeline("ai");
+      void summarize().finally(() => setPipeline("done"));
+    } else setPipeline("done");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, ro, state]);
+  function start() {
+    autoBrief.current = !!w.localAI;
+    setPipeline("stats");
+    void diagnose();
+  }
+  function openReport() {
+    setPreviewing(true);
+    preview.current?.showModal();
+  }
   function print() {
     const doc = html();
     if (!doc) return;
@@ -436,7 +478,7 @@ export function Workbench({
           </button>
         ))}
       </div>
-      <button className="primary" onClick={diagnose} disabled={state !== "" || !w.head}>
+      <button className="primary" onClick={start} disabled={state !== "" || !w.head}>
         {state === "running" ? <LoaderCircle className="spin" /> : <Play />}
         {d ? t("다시 분석", "Run again") : t("분석 시작", "Start analysis")}
       </button>
@@ -449,17 +491,51 @@ export function Workbench({
       <div className="spacer" />
       {d && (
         <>
-          <button onClick={() => save(new Blob([html()], { type: "text/html;charset=utf-8" }), `review-${w.id}-v${d.rev}.html`)}>
-            <FileText />
-            {t("보고서 HTML", "Report HTML")}
-          </button>
-          <button onClick={print}>
-            <Printer />
-            {t("인쇄 · PDF", "Print · PDF")}
+          <button className="primary" onClick={openReport} disabled={state !== ""}>
+            <BookOpen />
+            {t("보고서 보기", "View report")}
           </button>
         </>
       )}
     </div>
+  );
+
+  const steps: [string, string][] = [
+    ["data", t("데이터 확인", "Data loaded")],
+    ["stats", t("통계 분석", "Statistics")],
+    ["ai", t("AI 해석", "AI interpretation")],
+    ["done", t("결론·보고서", "Conclusion & report")],
+  ];
+  const at = pipeline ? steps.findIndex(([k]) => k === pipeline) : -1;
+  const stepper = pipeline && (
+    <ol className="stepper" aria-label={t("분석 진행", "Progress")}>
+      {steps.map(([key, label], i) => {
+        const skipped = key === "ai" && !w.localAI;
+        const status = pipeline === "done" || i < at ? "done" : i === at ? "now" : "next";
+        return (
+          <li key={key} className={status + (skipped ? " skipped" : "")} aria-current={status === "now" ? "step" : undefined}>
+            <span className="dot">{status === "done" ? <Check /> : status === "now" ? <LoaderCircle className="spin" /> : i + 1}</span>
+            <span>{label}{skipped && <small>{t("모델 없음 · 건너뜀", "No model · skipped")}</small>}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+  const reportDialog = (
+    <dialog ref={preview} className="execDialog" aria-label={t("보고서 미리보기", "Report preview")} onClose={() => setPreviewing(false)}>
+      <header>
+        <b><BookOpen />{t("데이터 분석 보고서", "Data analysis report")}</b>
+        <div className="row">
+          <button onClick={() => d && save(new Blob([html()], { type: "text/html;charset=utf-8" }), `report-${w.id}-v${d.rev}.html`)}>
+            <FileText />{t("HTML 저장", "Save HTML")}
+          </button>
+          <button className="primary" onClick={print}><Printer />{t("인쇄 · PDF", "Print · PDF")}</button>
+          <button aria-label={t("닫기", "Close")} onClick={() => preview.current?.close()}><X /></button>
+        </div>
+      </header>
+      {previewing && <iframe title={t("보고서 본문", "Report body")} sandbox="allow-same-origin" srcDoc={html()} />}
+      <footer className="muted">{t("PDF는 인쇄 창에서 ‘PDF로 저장’을 선택하세요. 담당과 기한 칸은 인쇄 후 기입할 수 있습니다.", "Choose Save as PDF in the print dialog. Owner and due columns can be filled in after printing.")}</footer>
+    </dialog>
   );
 
   if (!d)
@@ -475,12 +551,14 @@ export function Workbench({
               "Run it on your spreadsheet to see, in plain words, what is going well, what lags, which levers to test and which risks to watch, with an action plan and targets. R or Python does the math; expert checks and scripts are one tab away.",
             )}
           </p>
-          <ul className="wbSteps">
-            <li><b>1</b>{t("엔진 선택", "Pick an engine")}</li>
-            <li><b>2</b>{t("종합 진단 실행", "Run the review")}</li>
-            <li><b>3</b>{t("강점·약점과 실행 계획 확인", "Read strengths, weaknesses and plan")}</li>
-            <li><b>4</b>{t("보고서 저장", "Save the report")}</li>
-          </ul>
+          {stepper || (
+            <ul className="wbSteps">
+              <li><b>1</b>{t("통계 분석", "Statistics")}</li>
+              <li><b>2</b>{t("AI 해석", "AI interpretation")}</li>
+              <li><b>3</b>{t("강점·약점과 실행 계획", "Strengths, weaknesses, plan")}</li>
+              <li><b>4</b>{t("보고서", "Report")}</li>
+            </ul>
+          )}
           {state === "running" && <p className="wbRunning" role="status"><LoaderCircle className="spin" />{t(`${engine} 엔진으로 계산하는 중입니다…`, `Computing with ${engine}…`)}</p>}
           {error && <p className="wbError" role="alert">{error}</p>}
         </section>
@@ -497,6 +575,8 @@ export function Workbench({
         </p>
       )}
 
+      {stepper}
+      {reportDialog}
       <div className="viewTabs" role="tablist" aria-label={t("보기", "View")}>
         {([
           ["conclusion", t("결론과 계획", "Conclusion & plan"), Compass],
@@ -511,7 +591,7 @@ export function Workbench({
       </div>
       {view === "conclusion" && ro && (
         <Conclusion r={ro} cols={cols} t={t} polarity={polarity} setPolarity={setPolarity}
-          measures={ro.measures} network={d.network ?? []} briefCard={briefCard} />
+          measures={ro.measures} network={d.network ?? []} briefCard={briefCard} onReport={openReport} />
       )}
       {view === "check" && (
       <section className="wbHero">

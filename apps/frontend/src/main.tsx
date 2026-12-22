@@ -119,6 +119,7 @@ function App() {
     [description, describe] = useState("");
   const working = useRef(false);
   const [smart, inspect] = useState<Source | null>(null);
+  const [autorun, setAutorun] = useState(false);
   const [suggestion, suggest] = useState<Pick<Spec, "method" | "x" | "y">>();
   const active = smart ? "smart" : page;
   const actions: Record<string, string> = {
@@ -644,11 +645,12 @@ function App() {
                       {...{ w, t }}
                       f={file}
                       pick={setFile}
-                      done={() =>
+                      done={(analyze) =>
                         run(t("저장 중", "Saving"), async () => {
                           await load(w.id, clean, true);
                           await refresh();
-                          setPage("grid");
+                          setAutorun(analyze);
+                          setPage(analyze ? "workbench" : "grid");
                         })
                       }
                     />
@@ -694,6 +696,8 @@ function App() {
                         <Workbench
                           key={w.id}
                           {...{ w, t, lang, r, go }}
+                          autorun={autorun}
+                          started={() => setAutorun(false)}
                           recommend={(index, method, y) => {
                             select(index);
                             result(null);
