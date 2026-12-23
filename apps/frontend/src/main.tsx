@@ -876,7 +876,7 @@ function App() {
           <LoaderCircle />
           {busy}
           {job && (
-            <button onClick={() => api("cancel/" + job, {})}>
+            <button onClick={() => void api("cancel/" + job, {}).catch(() => {})}>
               {t("취소", "Cancel")}
             </button>
           )}

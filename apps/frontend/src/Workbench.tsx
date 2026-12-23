@@ -27,7 +27,7 @@ import {
   Variable,
   X,
 } from "lucide-react";
-import { api, kinds, save, type T, type Workspace } from "./lib";
+import { api, errors, kinds, save, type T, type Workspace } from "./lib";
 import {
   PHASES,
   areaLabel,
@@ -353,6 +353,8 @@ export function Workbench({
       setPipeline(null);
       setError(
         {
+          slow: errors(t).slow,
+          offline: errors(t).offline,
           cancelled: t("진단을 취소했습니다.", "Review cancelled."),
           busy: t("다른 분석이 진행 중입니다. 끝난 뒤 다시 실행하세요.", "Another analysis is running."),
           stale: t("작업표가 바뀌었습니다. 다시 실행하세요.", "The table changed. Run again."),
@@ -377,6 +379,8 @@ export function Workbench({
       const code = (e as Error).message;
       setBriefError(
         {
+          slow: errors(t).slow,
+          offline: errors(t).offline,
           unavailable: t("로컬 모델을 찾지 못했습니다. 기본 진단은 그대로 사용할 수 있습니다.", "No local model found. The review remains available."),
           busy: t("다른 해설을 만드는 중입니다. 잠시 후 다시 시도하세요.", "Another brief is in progress."),
           stale: t("작업표가 바뀌었습니다. 다시 진단하세요.", "The table changed. Rerun the review."),
@@ -433,7 +437,12 @@ export function Workbench({
     document.body.appendChild(frame);
   }
   async function exportCSV() {
-    save(await api(`projects/${w.id}/export?fmt=csv&result=0`), file);
+    setError("");
+    try {
+      save(await api(`projects/${w.id}/export?fmt=csv&result=0`), file);
+    } catch (e) {
+      setError(errors(t)[(e as Error).message] ?? errors(t).server);
+    }
   }
   function act(code: string, columns: number[]) {
     const target = destination(code);
@@ -483,7 +492,7 @@ export function Workbench({
         {d ? t("다시 분석", "Run again") : t("분석 시작", "Start analysis")}
       </button>
       {state === "running" && (
-        <button onClick={() => api("cancel/" + job.current, {})}>
+        <button onClick={() => void api("cancel/" + job.current, {}).catch(() => {})}>
           <X />
           {t("취소", "Cancel")}
         </button>

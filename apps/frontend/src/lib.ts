@@ -121,20 +121,56 @@ export type Workspace = Project & {
 };
 export type Query = { page: number; q: string; sort: number; desc: boolean };
 export const clean: Query = { page: 0, q: "", sort: -1, desc: false };
-export async function api(path: string, body?: unknown, method?: string) {
-  const res = await fetch("/api/" + path, {
-    method: method ?? (body ? "POST" : "GET"),
-    headers: {
-      "X-Studio": "1",
-      ...(body instanceof FormData
-        ? {}
-        : { "Content-Type": "application/json" }),
-    },
-    body: body instanceof FormData ? body : JSON.stringify(body),
-  });
-  if (!res.ok)
-    throw new Error((await res.json().catch(() => ({}))).error || "server");
-  return path.includes("/export?") ? res.blob() : res.json();
+// Seconds to wait. Each stays above what the server allows itself: 20 s per
+// engine run (a review makes up to 18, a line file up to 12 months × 2) and
+// 60 s for the local model.
+function patience(path: string, body: unknown) {
+  if (path.endsWith("/diagnose")) return 400;
+  if (path === "lines/import")
+    return body instanceof FormData && body.has("options") ? 500 : 120;
+  if (path.endsWith("/explain") || path === "smart/brief") return 80;
+  if (path.endsWith("/import")) return 120;
+  if (path.endsWith("/run") || path.includes("/export?")) return 60;
+  // The first look after a start reads the whole local model file once.
+  if (/^projects\/\d+\?/.test(path) || path === "smart/model") return 90;
+  return 30;
+}
+export async function api(
+  path: string,
+  body?: unknown,
+  method?: string,
+): Promise<any> {
+  try {
+    const res = await fetch("/api/" + path, {
+      method: method ?? (body ? "POST" : "GET"),
+      headers: {
+        "X-Studio": "1",
+        ...(body instanceof FormData
+          ? {}
+          : { "Content-Type": "application/json" }),
+      },
+      body: body instanceof FormData ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(patience(path, body) * 1000),
+    });
+    if (!res.ok) {
+      const reply = await res.json().catch((e) => {
+        if (e instanceof SyntaxError) return {};
+        throw e;
+      });
+      throw new Error(reply.error || "server");
+    }
+    return await (path.includes("/export?") ? res.blob() : res.json());
+  } catch (e) {
+    // Neither case says whether the work was done, so nothing is sent again.
+    if ((e as Error).name === "TimeoutError") {
+      const job = (body as { job?: string } | undefined)?.job;
+      if (job) void api("cancel/" + job, {}).catch(() => {});
+      throw new Error("slow");
+    }
+    if (e instanceof TypeError) throw new Error("offline");
+    if (e instanceof SyntaxError) throw new Error("server");
+    throw e;
+  }
 }
 export function save(blob: Blob, name: string) {
   const el = document.createElement("a");
@@ -272,6 +308,14 @@ export const errors = (t: T): Record<string, string> => ({
   cancelled: t("분석을 취소했습니다.", "Analysis cancelled."),
   busy: t("다른 분석이 진행 중입니다.", "Another analysis is running."),
   timeout: t("20초 제한을 초과했습니다.", "20 second deadline exceeded."),
+  slow: t(
+    "응답이 없어 기다리기를 멈췄습니다. 작업이 끝났을 수도 있으니 다시 열어 확인한 뒤 시도하세요.",
+    "No answer, so waiting has stopped. The work may still have finished. Reopen and check before trying again.",
+  ),
+  offline: t(
+    "Data Studio 서버에 연결하지 못했습니다. 실행 창이 켜져 있는지 확인하고, 다시 열어 저장된 내용을 본 뒤 이어서 하세요.",
+    "Could not reach the Data Studio server. Check that it is running, then reopen and check what was saved.",
+  ),
   session: t("실행기로 열어 연결하세요.", "Open via the launcher to connect."),
   empty: t("값을 포함한 표가 필요합니다.", "The dataset is empty."),
   server: t(

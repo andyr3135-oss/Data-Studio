@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, ChevronDown, Sparkles } from "lucide-react";
-import { api, num, type Workspace, type T, type Result } from "./lib";
+import { api, errors, num, type Workspace, type T, type Result } from "./lib";
 import { identifier, resultReading, tableReading } from "./readoutText";
 import { SmartLink } from "./SmartLink";
 import { HourChart } from "./HourChart";
@@ -128,7 +128,9 @@ function LocalExplanation({
                       "데이터가 바뀌었습니다. 다시 열어 주세요.",
                       "The data changed. Reopen the project.",
                     )
-                  : t(
+                  : failure === "offline"
+                    ? errors(t).offline
+                    : t(
                       "AI 해설을 확인할 수 없어 기본 해설만 표시합니다.",
                       "Local AI is unavailable or returned invalid text. The calculated summary is still available.",
                     )}

@@ -387,6 +387,7 @@ python -m pytest -q
 python -m tests.e2e.verify_release
 python -m playwright install chromium
 python -m tests.e2e.browser
+python -m tests.e2e.no_response
 python -m scripts.benchmark
 ```
 
