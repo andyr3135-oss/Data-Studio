@@ -139,6 +139,10 @@ function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.theme = dark ? "dark" : "light";
   }, [dark]);
+  const title = `PDAS · ${ready ? actions[active] : t("연결", "Connect")}`;
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   useEffect(() => {
     document.documentElement.lang = lang;
     localStorage.lang = lang;
@@ -389,7 +393,7 @@ function App() {
     return (
       <div className="connect">
         <div className="panel">
-          <h2>Data Studio</h2>
+          <h2>PDAS</h2>
           {busy ? (
             <div className="skeleton" />
           ) : (
@@ -427,16 +431,11 @@ function App() {
     <div className={"shell " + (collapsed ? "collapsed" : "")}>
       <aside className="rail">
         <button className="brand" onClick={() => go("home")}>
-          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#4c58df" />
-            <path
-              d="M8 23V15M16 23V8M24 23V12"
-              stroke="#fff"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>Data Studio</span>
+          <img src="/whale.svg" width="48" height="48" alt="" />
+          <span>
+            <b>PDAS</b>
+            <small>Data Analysis Studio</small>
+          </span>
         </button>
         <div className="group">
           <div className="caps">WORKSPACE</div>
@@ -532,12 +531,30 @@ function App() {
             <Languages />
             {lang === "ko" ? "EN" : "KO"}
           </button>
-          <button
-            aria-label={t("테마 전환", "Switch theme")}
-            onClick={() => theme(!dark)}
+          <div
+            className="theme-picker"
+            role="group"
+            aria-label={t("화면 테마", "Theme")}
           >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+            <button
+              data-theme-choice="light"
+              aria-label={t("라이트 테마", "Light theme")}
+              title={t("라이트 테마", "Light theme")}
+              aria-pressed={!dark}
+              onClick={() => theme(false)}
+            >
+              <Sun />
+            </button>
+            <button
+              data-theme-choice="dark"
+              aria-label={t("다크 테마", "Dark theme")}
+              title={t("다크 테마", "Dark theme")}
+              aria-pressed={dark}
+              onClick={() => theme(true)}
+            >
+              <Moon />
+            </button>
+          </div>
         </header>
         {smart && (
           <SmartDesk
@@ -904,7 +921,7 @@ class AppBoundary extends Component<{ children: ReactNode }> {
     return (
       <div className="connect">
         <div className="panel" role="alert">
-          <h2>Data Studio</h2>
+          <h2>PDAS</h2>
           <p>
             {english
               ? "Could not display this screen. Reload and reopen the project. Unsaved changes may be lost."

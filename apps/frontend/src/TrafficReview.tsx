@@ -130,12 +130,12 @@ export function TrafficReview({
         </table>
       </div>
       {data.sampled && (
-        <small>
+        <details className="basis"><summary>{t("계산 기준", "Method")}</summary><p>
           {t(
             "그래프는 방향별 구간 최대값을 포함한 축소 표본입니다. 모든 통계는 전체 유효 표본으로 계산했습니다.",
             "Chart sampled with per-direction block peaks. Statistics use all valid observations.",
           )}
-        </small>
+        </p></details>
       )}
       <div className="row wrap between">
         <h3>{t("피크와 추세", "Peaks and trends")}</h3>
@@ -354,12 +354,12 @@ export function TrafficReview({
               </tbody>
             </table>
           </div>
-          <small>
+          <details className="basis"><summary>{t("계산 기준", "Method")}</summary><p>
             {t(
               "최근 12개 관측 기간까지 표시합니다. 직전 관측 기간의 평균이 없거나 0이면 증감률은 생략합니다. 일부 기간만 수집한 경우 비교에 주의하세요.",
               "Last 12 observed periods. No change rate for missing or zero prior means. Coverage may differ.",
             )}
-          </small>
+          </p></details>
         </>
       )}
     </section>

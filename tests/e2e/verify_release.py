@@ -69,7 +69,7 @@ def local(folder):
 
         try:
             request("connect", {"key": key})
-            assert b"Data Studio" in opener.open(origin).read()
+            assert b"PDAS" in opener.open(origin).read()
             yield request
         finally:
             server.should_exit = True

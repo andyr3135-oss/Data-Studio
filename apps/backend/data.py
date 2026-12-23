@@ -441,7 +441,7 @@ def export(rows, fmt):
     require(fmt == "xlsx")
     f = io.BytesIO()
     wb = Workbook(write_only=True)
-    sheet = wb.create_sheet("Data Studio")
+    sheet = wb.create_sheet("PDAS")
     for row in rows:
         sheet.append([safe(v) for v in row])
     wb.save(f)

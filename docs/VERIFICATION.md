@@ -176,3 +176,9 @@ Windows 11의 일반 계정, Windows PowerShell 및 Chrome·Edge에서 Setup →
 - `python -m tests.e2e.no_response`: 답하지 않는 저장 요청과 실제로 종료한 서버로 확인했다. 저장이 자동으로 다시 전송되지 않고 이후 편집이 되는지도 확인했다. 네 해상도와 두 언어, 두 테마 16개 조합에서 가로 넘침이 없었다. 제한 시간은 40배 빠르게 줄여 시험했다.
 - Node 56건, `python -m tests.e2e.browser`, `python -m tests.e2e.workbench`, `python -m scripts.network_log_check`가 통과했다. 바뀐 화면 두 장은 날짜만 달라진 것을 육안으로 확인했다.
 - 느린 디스크에서 모델 파일을 처음 확인하는 시간, 실제 제한 시간을 모두 채운 긴 분석, Windows 11은 확인하지 않았다.
+
+## 2026-12-23 · PDAS 이름과 고래 심볼, 설명 문구 정리
+
+- 화면과 보고서의 제품 이름을 PDAS로 바꾸고 네 제품이 같은 고래 심볼과 테마 전환 버튼을 쓴다. 제목 아래의 회색 설명은 없앴다. 계산 방식과 저장 형식은 그대로다.
+- `python -m tests.e2e.browser`와 `python -m scripts.network_log_check` 8단계가 통과했다. 새로 찍은 화면 13장과 README 화면을 육안으로 검토했다. 모두 합성 자료다.
+- Windows 11은 확인하지 않았다.

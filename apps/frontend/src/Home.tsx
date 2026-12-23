@@ -149,12 +149,6 @@ export function Home({
       <div className="row between wrap heroTitle">
         <div>
           <h1>{t("데이터 분석 시작하기", "Start your analysis")}</h1>
-          <p>
-            {t(
-              "파일을 불러오거나 예제 데이터로 분석 과정을 살펴보세요.",
-              "Open a file or explore the workflow with sample data.",
-            )}
-          </p>
         </div>
         <button className="outline" onClick={create}>
           <FolderPlus />

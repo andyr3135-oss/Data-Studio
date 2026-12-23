@@ -468,12 +468,8 @@ export function Workbench({
               <p>{brief.next}</p>
               <small className="muted">{t("검증된 관찰 중 하나를 모델이 골랐고 다음 점검은 모델 문장입니다. 수치는 위 진단과 대조하세요.", "The model picked one verified observation; the next step is model text. Compare with the figures.")}</small>
             </>
-          ) : (
-            <p className="muted">
-              {w.localAI
-                ? t("이 PC의 모델에 진단 항목 이름만 전달합니다. 셀 값·열 이름·수치는 보내지 않습니다.", "Only finding names go to the local model; no cells, column names or figures.")
-                : t("로컬 모델이 없어도 진단과 계획은 그대로 사용할 수 있습니다.", "The review and plan work without a local model.")}
-            </p>
+          ) : !w.localAI && (
+            <p className="muted">{t("로컬 모델이 없어도 진단과 계획은 그대로 사용할 수 있습니다.", "The review and plan work without a local model.")}</p>
           )}
           {briefError && <p className="wbError" role="alert">{briefError}</p>}
         </div>
@@ -554,12 +550,6 @@ export function Workbench({
         <section className="wbEmpty panel">
           <div className="wbEmptyIcon"><SquareTerminal /></div>
           <h2>{t("데이터로 결론과 향후 계획 만들기", "Turn data into conclusions and a plan")}</h2>
-          <p>
-            {t(
-              "엑셀이나 CSV를 넣고 실행하면 통계를 몰라도 읽을 수 있는 말로 무엇이 잘되고(강점) 무엇이 뒤처지는지(약점), 키울 기회와 주의할 위험을 알려 주고, 목표 수치가 있는 실행 계획을 만듭니다. 계산은 R 또는 Python이 하고, 전문가용 점검 결과와 재현 스크립트도 함께 볼 수 있습니다.",
-              "Run it on your spreadsheet to see, in plain words, what is going well, what lags, which levers to test and which risks to watch, with an action plan and targets. R or Python does the math; expert checks and scripts are one tab away.",
-            )}
-          </p>
           {stepper || (
             <ul className="wbSteps">
               <li><b>1</b>{t("통계 분석", "Statistics")}</li>

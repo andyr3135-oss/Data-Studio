@@ -107,8 +107,8 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
       "Select up to 12 files per link.",
     ),
     server: t(
-      "Data Studio 서버를 최신 버전으로 다시 실행하고 파일을 확인하세요.",
-      "Restart the updated Data Studio server and check the files.",
+      "PDAS 서버를 최신 버전으로 다시 실행하고 파일을 확인하세요.",
+      "Restart the updated PDAS server and check the files.",
     ),
   } as Record<string, string>;
   function clear() {
@@ -324,8 +324,8 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
       <div className="contractBody">
         <p>
           {t(
-            "한 회선에 월별 파일을 여러 개 추가하세요. 측정 시각으로 월을 구분하며 XLSX는 첫 시트를 사용합니다. 파일과 설정은 이 화면에서만 유지됩니다.",
-            "Add monthly files per link. Measurements determine the month. XLSX uses the first sheet. Files and settings last only in this view.",
+            "파일과 설정은 이 화면에서만 유지됩니다.",
+            "Files and settings last only in this view.",
           )}
         </p>
         <fieldset disabled={!!busy} className="linkSettings">
@@ -561,12 +561,12 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
                 </tbody>
               </table>
             </div>
-            <small>
+            <details className="basis"><summary>{t("계산 기준", "Method")}</summary><p>
               {t(
                 "월별 P95 사용률이 높은 순서입니다. 방향별 P95와 최대치는 각각 높은 쪽을 사용합니다. 검토 용량은 P95 ÷ 목표 비율과 최대치 중 큰 값을 올림합니다. 전월비는 직전 달의 같은 방향 P95와 비교하며 기준이 없거나 0이면 생략합니다.",
                 "Sorted by monthly P95 utilization. Use the higher directional P95 and peak independently. Review capacity rounds up the larger of P95 / target ratio and peak. Changes use the preceding calendar month for each direction, excluding missing or zero baselines.",
               )}
-            </small>
+            </p></details>
             <details>
               <summary>
                 {t("관측 기간과 표본 확인", "Coverage and samples")}
@@ -586,12 +586,12 @@ export function LinePortfolio({ t, r }: { t: T; r: boolean }) {
                 </p>
               ))}
             </details>
-            <small>
+            <details className="basis"><summary>{t("계산 기준", "Method")}</summary><p>
               {t(
                 "부분 월과 측정 간격이 다른 자료는 해석에 주의하세요. 표본 10개 미만, 제외값, 불규칙 간격 또는 계약 용량 초과 시 자료 확인이 필요합니다.",
                 "Check partial months and differing intervals. Check data for fewer than 10 samples, exclusions, uneven intervals or peaks beyond capacity.",
               )}
-            </small>
+            </p></details>
           </>
         )}
       </div>

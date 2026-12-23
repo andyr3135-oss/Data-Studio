@@ -165,8 +165,8 @@ export function Analysis({
       map.rx >= 0 &&
       map.tx >= 0 &&
       t(
-        "두 방향을 같은 회선 용량으로 비교합니다. 단위 변경은 선택한 방향에만 적용됩니다.",
-        "Both directions use the same capacity. Unit changes affect the selected direction.",
+        "단위 변경은 선택한 방향에만 적용됩니다.",
+        "Unit changes affect the selected direction.",
       ),
     chosen.missing + chosen.bad > 0 &&
       t(
@@ -305,12 +305,6 @@ export function Analysis({
           <Play />
           {t("분석 실행", "Run analysis")}
         </button>
-        <small>
-          {t(
-            "현재 작업표 전체를 분석합니다. 검색과 정렬은 화면에만 적용됩니다.",
-            "Uses the full current table. Search and sort affect the view only.",
-          )}
-        </small>
       </form>
       {record ? (
         <ResultView
@@ -328,17 +322,6 @@ export function Analysis({
             <ChartNoAxesCombined />
           </div>
           <h2>{methods(t)[m]}</h2>
-          <p>
-            {m === "capacity"
-              ? t(
-                  "회선 용량과 목표 사용률을 확인하세요. 네트워크 자료의 수신과 송신을 연결하면 피크와 시간대별 부하를 비교할 수 있습니다.",
-                  "Check capacity and target utilization. Map both directions to compare peaks and hourly loads.",
-                )
-              : t(
-                  "왼쪽에서 분석 목적과 열을 선택하고 실행하세요. 원본은 그대로 보존됩니다.",
-                  "Choose a goal and column, then run. Your source stays intact.",
-                )}
-          </p>
           <div className="suggest">
             <Lightbulb />
             <span>

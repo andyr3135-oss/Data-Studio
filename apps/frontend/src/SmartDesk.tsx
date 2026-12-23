@@ -115,12 +115,6 @@ export function SmartDesk(props: Props) {
           <h1 ref={heading} tabIndex={-1}>
             {t("스마트 AI 분석", "Smart AI analysis")}
           </h1>
-          <p>
-            {t(
-              "자료에서 발견한 패턴과 근거를 보고 다음 점검을 정하세요.",
-              "Explore the evidence and decide what to check next.",
-            )}
-          </p>
         </div>
         <button onClick={back}>
           <ArrowLeft />
@@ -131,12 +125,6 @@ export function SmartDesk(props: Props) {
         {monthly ? (
           <div className="stack">
             <h3>{title}</h3>
-            <small>
-              {t(
-                "이 탭에서 선택한 회선과 기간의 측정 결과를 사용합니다. 견적과 업체 정보는 제외합니다.",
-                "Uses measurements from the selected links and period in this tab. Quotes and vendor details are excluded.",
-              )}
-            </small>
           </div>
         ) : (
           <>
@@ -223,26 +211,11 @@ export function SmartDesk(props: Props) {
                   )}
                 </p>
               )}
-            {source.kind === "result" && source.plan && (
-              <small>
-                {t(
-                  "보고서의 측정 결과와 성장 가정을 사용합니다. 견적과 업체 정보는 제외합니다.",
-                  "Includes measured values and growth assumptions. Quotes and vendors are excluded.",
-                )}
-              </small>
-            )}
-            {source.kind === "table" && active && (
-              <small>
-                {available.length
-                  ? t(
-                      "검색과 페이지 구분 없이 전체 행을 비교합니다. 최근 분석 50건까지 선택할 수 있습니다.",
-                      "Includes all rows regardless of search or pagination. Select from the last 50 analyses.",
-                    )
-                  : t(
+            {source.kind === "table" && active && !available.length && (
+              <small>{t(
                       "비교할 숫자 열이 없어 자료 품질만 점검합니다.",
                       "No eligible numeric measures. Reviewing data quality only.",
-                    )}
-              </small>
+                    )}</small>
             )}
           </>
         )}
@@ -253,12 +226,6 @@ export function SmartDesk(props: Props) {
             <Table2 />
           </div>
           <h2>{t("분석할 자료를 선택하세요", "Choose data to explore")}</h2>
-          <p>
-            {t(
-              "프로젝트의 작업표나 저장된 분석을 선택하세요. 보고서 미리보기에서 바로 가져올 수도 있습니다.",
-              "Choose a project table or a saved analysis, or send a report from its preview.",
-            )}
-          </p>
           <button className="primary" onClick={() => go("import")}>
             <FileUp />
             {t("데이터 가져오기", "Import data")}
@@ -377,12 +344,12 @@ function Review({
           <Evidence key={i} {...{ t, item }} />
         ))}
         {source.kind === "table" && scan && (
-          <small className="smartMethod">
+          <details className="basis"><summary>{t("계산 기준", "Method")}</summary><p>
             {t(
               "서로 다른 관측일이 4일 이상이면 기간을 비교합니다. 범주별 비교는 항목 2~25개, 각 2행 이상이며 날짜와 범주는 조건을 만족하는 첫 열을 사용합니다. 피어슨 상관은 유효한 쌍이 10개 이상이고 양쪽 값이 변할 때 탐색합니다. 식별자로 추정되는 열은 제외합니다.",
               "Compares at least four dates and two to twenty-five categories with at least two rows each, using the first eligible date and category columns. Pearson screening requires ten complete pairs and variation in both measures. Likely identifiers are omitted.",
             )}
-          </small>
+          </p></details>
         )}
       </section>
       <div className="smartAside stack">
@@ -442,12 +409,6 @@ function Review({
                 <ArrowRight />
               </button>
             )}
-            <small>
-              {t(
-                "추천 열을 채워 분석 설정을 엽니다. 조건을 확인한 뒤 실행하세요.",
-                "Opens analysis with suggested columns. Check settings before running.",
-              )}
-            </small>
           </section>
         )}
       </div>
@@ -591,12 +552,6 @@ function BriefPanel({
             t("모델 연결 확인 중…", "Checking local model…")
           )}
         </small>
-        <p>
-          {t(
-            "계산으로 확인한 사실 중에서 AI가 먼저 살펴볼 항목을 고르고 점검 방법을 제안합니다.",
-            "AI selects a priority from the calculated findings and suggests one check.",
-          )}
-        </p>
         {model.localAI && (
           <>
             <label>
@@ -674,12 +629,6 @@ function BriefPanel({
             </div>
           </>
         )}
-        <small>
-          {t(
-            "모델에는 정해진 관찰 문장만 전달합니다. 원본 행, 열 이름, 회선명과 견적은 보내지 않습니다.",
-            "Only predefined observations reach the model. No raw rows, column or link names, or quotes.",
-          )}
-        </small>
       </section>
       <button onClick={download} disabled={loading}>
         <Download />

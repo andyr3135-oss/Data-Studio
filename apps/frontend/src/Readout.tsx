@@ -94,12 +94,6 @@ function LocalExplanation({
           "Automatically add local AI explanations in this tab",
         )}
       </label>
-      <small>
-        {t(
-          "이 PC의 모델에 집계값과 분석 조건만 전달합니다. 원본 행과 열 이름은 제외합니다.",
-          "Only aggregates and settings reach the model on this PC. No rows or column names.",
-        )}
-      </small>
       {enabled && (
         <div role="status">
           {text ? (

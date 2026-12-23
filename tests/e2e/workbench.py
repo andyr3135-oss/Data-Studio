@@ -134,7 +134,7 @@ def main():
                         p.locator('button[title="한국어 / English"]').click()
                     for theme in ["light", "dark"]:
                         if p.locator("html").get_attribute("data-theme") != theme:
-                            p.locator("header.top button").last.click()
+                            p.locator(f'[data-theme-choice="{theme}"]').click()
                         expect(p.locator(".conclusion .swot")).to_be_visible()
                         shot(p, f"{w}-{lang}-{theme}")
                         if w in (390, 1366) and theme == "light":

@@ -313,8 +313,8 @@ export const errors = (t: T): Record<string, string> => ({
     "No answer, so waiting has stopped. The work may still have finished. Reopen and check before trying again.",
   ),
   offline: t(
-    "Data Studio 서버에 연결하지 못했습니다. 실행 창이 켜져 있는지 확인하고, 다시 열어 저장된 내용을 본 뒤 이어서 하세요.",
-    "Could not reach the Data Studio server. Check that it is running, then reopen and check what was saved.",
+    "PDAS 서버에 연결하지 못했습니다. 실행 창이 켜져 있는지 확인하고, 다시 열어 저장된 내용을 본 뒤 이어서 하세요.",
+    "Could not reach the PDAS server. Check that it is running, then reopen and check what was saved.",
   ),
   session: t("실행기로 열어 연결하세요.", "Open via the launcher to connect."),
   empty: t("값을 포함한 표가 필요합니다.", "The dataset is empty."),

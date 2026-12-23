@@ -270,8 +270,8 @@ export function Importer({
           {!preview.network && (
             <p className="warn" role="status">
               {t(
-                "이전 버전의 서버에 연결되어 있습니다. 일반 표로 가져올 수 있습니다. 네트워크 열 자동 인식을 사용하려면 Data Studio 서버를 종료한 뒤 다시 실행하세요.",
-                "The server is running an older version. You can import a table now. Restart the Data Studio server to detect network columns.",
+                "이전 버전의 서버에 연결되어 있습니다. 일반 표로 가져올 수 있습니다. 네트워크 열 자동 인식을 사용하려면 PDAS 서버를 종료한 뒤 다시 실행하세요.",
+                "The server is running an older version. You can import a table now. Restart the PDAS server to detect network columns.",
               )}
             </p>
           )}
@@ -325,12 +325,6 @@ export function Importer({
             </table>
           </div>
           <div className="row between wrap">
-            <small>
-              {t(
-                "최대 6행 미리보기 · 원본을 별도 보존합니다.",
-                "First six rows · source retained separately.",
-              )}
-            </small>
             <div className="row wrap">
               <button
                 disabled={busy || !!(selected && mappingError(selected, t))}

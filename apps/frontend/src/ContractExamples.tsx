@@ -260,12 +260,7 @@ export function ContractExamples({
                 ),
               )}
             </div>
-            <small>
-              {t(
-                "월요금이 유지된다는 가정입니다. 기간 차액에 일회성 비용을 한 번 더합니다. 빈 금액은 미정으로 처리합니다.",
-                "Assumes unchanged rates. Period differences include one-time costs once. Blank fees remain unknown.",
-              )}
-            </small>
+            <small>{t("요금 유지 가정 · 기간 차액에 일회성 비용 포함", "Assumes unchanged rates · one-time costs included")}</small>
           </>
         ) : (
           <p className="warn" role="alert">
@@ -276,12 +271,6 @@ export function ContractExamples({
           </p>
         )}
         <div className="row wrap between">
-          <small>
-            {t(
-              "이 화면에서만 계산합니다. 견적은 CSV로 보관하세요.",
-              "Inputs are temporary. Export CSV to keep a copy.",
-            )}
-          </small>
           <div className="row wrap">
             <button
               type="button"

@@ -63,7 +63,7 @@ def main():
                         p.locator('button[title="한국어 / English"]').click()
                     for theme in ["dark", "light"]:
                         if p.locator("html").get_attribute("data-theme") != theme:
-                            p.locator("header.top button").last.click()
+                            p.locator(f'[data-theme-choice="{theme}"]').click()
                         p.route("**/api/projects/*/edit", lambda r: r.abort())
                         field.fill("9")
                         field.press("Enter")

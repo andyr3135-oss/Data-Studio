@@ -227,7 +227,7 @@ async def diagnose(table, quality, req, cancel):
             screen.append({"x": a, "y": b, "n": len(pairs), "r": r, "rho": spearman(pairs)})
     screen.sort(key=lambda item: abs(item["r"]), reverse=True)
     if screen:
-        runs.append({"method": "screen", "engine": "Data Studio", "pairs": screen[:12]})
+        runs.append({"method": "screen", "engine": "PDAS", "pairs": screen[:12]})
     for pair in screen:
         # A strong rank relation hidden from Pearson r points at a few extreme rows.
         if pair["rho"] is not None and abs(pair["rho"]) >= STRONG and abs(pair["r"]) < SCREEN:
@@ -270,7 +270,7 @@ async def diagnose(table, quality, req, cancel):
             early, late = split["early"]["mean"], split["late"]["mean"]
             if early:
                 change = (late - early) / abs(early)
-                runs.append({"method": "trend", "engine": "Data Studio", "columns": [x, date_col], **split, "change": change})
+                runs.append({"method": "trend", "engine": "PDAS", "columns": [x, date_col], **split, "change": change})
                 if abs(change) >= SHIFT:
                     findings.append(_finding(
                         "trend", "warning", "trend", [x, date_col],

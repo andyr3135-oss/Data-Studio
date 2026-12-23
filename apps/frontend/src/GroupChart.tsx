@@ -281,12 +281,6 @@ export function GroupBars({
           </button>
         </div>
       )}
-      <small>
-        {t(
-          "선택한 열의 유효한 숫자만 포함합니다. 그룹 이름이나 날짜가 비어 있거나 형식이 잘못된 행은 제외합니다.",
-          "Only valid numbers in the selected column count. Rows with missing group names or invalid dates are excluded.",
-        )}
-      </small>
     </>
   );
 }

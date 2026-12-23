@@ -247,7 +247,7 @@ export function destination(code: string): { page: string; method?: string } | n
 const lit = (name: string) => JSON.stringify(name);
 export function rScript(d: Diagnosis, cols: string[], file: string, t: T) {
   const out = [
-    t(`# Data Studio 진단 재현 스크립트 · 작업표 v${d.rev}`, `# Data Studio review reproduction · revision v${d.rev}`),
+    t(`# PDAS 진단 재현 스크립트 · 작업표 v${d.rev}`, `# PDAS review reproduction · revision v${d.rev}`),
     t(`# 앱은 승인된 ${d.engine} 엔진으로 계산했습니다. 내보낸 CSV로 RStudio에서 같은 계산을 재현할 때 사용하세요.`, `# Computed by the approved ${d.engine} engine. Use with the exported CSV to reproduce in RStudio.`),
     t("# 숫자 변환 규칙(쉼표·단위 등)은 앱과 다를 수 있습니다.", "# Number parsing (commas, units) may differ from the app."),
     `df <- read.csv(${lit(file)}, check.names = FALSE, fileEncoding = "UTF-8-BOM", colClasses = "character")`,
@@ -283,7 +283,7 @@ export function rScript(d: Diagnosis, cols: string[], file: string, t: T) {
 }
 export function pyScript(d: Diagnosis, cols: string[], file: string, t: T) {
   const out = [
-    t(`# Data Studio 진단 재현 스크립트 · 작업표 v${d.rev}`, `# Data Studio review reproduction · revision v${d.rev}`),
+    t(`# PDAS 진단 재현 스크립트 · 작업표 v${d.rev}`, `# PDAS review reproduction · revision v${d.rev}`),
     t(`# 앱은 승인된 ${d.engine} 엔진으로 계산했습니다. 내보낸 CSV로 같은 계산을 재현할 때 사용하세요.`, `# Computed by the approved ${d.engine} engine. Use with the exported CSV to reproduce.`),
     "import pandas as pd",
     "from scipy import stats",
@@ -325,7 +325,7 @@ function table(header: string[], values: string[]) {
 export function transcript(d: Diagnosis, cols: string[], t: T): Entry[] {
   return d.runs.map((run, index) => {
     const [x, y] = (run.columns ?? []).map((i) => cols[i] ?? "");
-    const source = run.version ? `${run.engine} ${run.version}` : t("Data Studio 내부 계산", "Data Studio internal");
+    const source = run.version ? `${run.engine} ${run.version}` : t("PDAS 내부 계산", "PDAS internal");
     const m = run.metrics ?? {};
     const meta = run.n != null ? t(`n = ${run.n} · 제외 ${run.excluded}`, `n = ${run.n} · excluded ${run.excluded}`) : "";
     if (run.method === "summary")

@@ -24,8 +24,8 @@ def hero(b, conclusion: Path, report: Path):
     p.set_content(f"""<html><body style="margin:0;font-family:'Noto Sans CJK KR','Malgun Gothic',sans-serif">
 <div style="width:1600px;height:760px;background:linear-gradient(135deg,#0d1b36 0%,#12284c 55%,#2f3f9e 100%);position:relative;overflow:hidden;color:#fff">
   <div style="position:absolute;left:80px;top:96px;width:520px">
-    <div style="font-size:18px;letter-spacing:.18em;color:#9fb3dc;font-weight:700">LOCAL DATA ANALYSIS</div>
-    <div style="font-size:64px;font-weight:800;letter-spacing:-.03em;margin:18px 0 10px">Data Studio</div>
+    <div style="font-size:18px;letter-spacing:.18em;color:#9fb3dc;font-weight:700">DATA ANALYSIS STUDIO</div>
+    <div style="font-size:64px;font-weight:800;letter-spacing:-.03em;margin:18px 0 10px">PDAS</div>
     <div style="font-size:27px;line-height:1.5;color:#dbe4f7;font-weight:600">엑셀을 넣으면<br>통계 분석 → AI 해석 → 결론과 실행 계획<br>그리고 보고서까지 한 번에</div>
     <div style="display:flex;gap:10px;margin-top:34px;flex-wrap:wrap">
       {''.join(f'<span style="border:1px solid #5f78b8;border-radius:999px;padding:7px 16px;font-size:16px;color:#cdd8f2">{x}</span>' for x in ["R · Python 엔진", "오프라인 로컬 AI", "강점·약점·기회·위험", "A4 보고서"])}
@@ -81,7 +81,7 @@ def main():
             shot("check")
             p.get_by_role("tab", name="분석 작업대").click()
             shot("bench")
-            p.locator('button[title*="테마"], button[aria-label*="테마"]').first.click()
+            p.locator('[data-theme-choice="dark"]').click()
             p.get_by_role("tab", name="결론과 계획").click()
             shot("conclusion-dark")
             # Report cover rendered alone at A4 width for the banner.

@@ -171,7 +171,7 @@ export function executiveReport(input: ReportInput) {
   return `<!doctype html><html lang="${lang === "ko" ? "ko" : "en"}"><head><meta charset="utf-8">
 <title>${esc(project)} · ${esc(t("데이터 분석 보고서", "Data analysis report"))}</title>
 <style>
-@page{size:A4;margin:16mm 15mm 18mm;@bottom-left{content:"Data Studio";font:8pt sans-serif;color:#8a94a6}@bottom-right{content:counter(page) " / " counter(pages);font:8pt sans-serif;color:#8a94a6}}
+@page{size:A4;margin:16mm 15mm 18mm;@bottom-left{content:"PDAS";font:8pt sans-serif;color:#8a94a6}@bottom-right{content:counter(page) " / " counter(pages);font:8pt sans-serif;color:#8a94a6}}
 *{box-sizing:border-box}
 body{margin:0;background:#e9edf3;color:#1d2433;font:10.5pt/1.62 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Segoe UI",sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .doc{max-width:210mm;margin:24px auto;background:#fff;box-shadow:0 8px 40px rgb(18 40 76/18%)}
@@ -230,7 +230,7 @@ section,.lead,.kpis,table{break-inside:auto}tr{break-inside:avoid}
 @media (max-width:720px){.cover dl,.kpis,.charts,.swot{grid-template-columns:1fr 1fr}main,.cover{padding-left:20px;padding-right:20px}}
 </style></head><body><div class="doc">
 <header class="cover">
-  <div class="brand"><b>Data Studio</b><span>${esc(t("데이터 분석 보고서", "Data Analysis Report"))}<i class="class">${esc(t("내부 검토용", "Internal review"))}</i></span></div>
+  <div class="brand"><b>PDAS</b><span>${esc(t("데이터 분석 보고서", "Data Analysis Report"))}<i class="class">${esc(t("내부 검토용", "Internal review"))}</i></span></div>
   <h1>${esc(project)}</h1>
   <p class="sub">${esc(t("데이터 기반 현황 진단과 실행 계획", "Data-driven assessment and action plan"))}</p>
   <dl>

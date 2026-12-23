@@ -83,7 +83,7 @@ export function OperationsSummary({
   return (
     <article className="investmentReport">
       <p className="meta">
-        Data Studio · {t("기준 월", "Reference month")} {month} ·{" "}
+        PDAS · {t("기준 월", "Reference month")} {month} ·{" "}
         {t("관측 회선", "Observed links")} {latest.length} / {names.length}
       </p>
       {example && (
@@ -147,7 +147,7 @@ export function OperationsDetails({
   return (
     <article className="operations reviewBody">
       <p className="meta">
-        Data Studio · {engine} · {t("목표 사용률", "Target")} {target}%
+        PDAS · {engine} · {t("목표 사용률", "Target")} {target}%
       </p>
       {example && (
         <p className="warn">

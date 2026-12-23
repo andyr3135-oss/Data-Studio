@@ -51,7 +51,7 @@ export function ReviewBody({
     return (
       <article className="investmentReport">
         <p className="meta">
-          Data Studio · {t("분석", "Run")} #{record.id} · v{record.revision}
+          PDAS · {t("분석", "Run")} #{record.id} · v{record.revision}
           {times && end && (
             <>
               {" "}
@@ -172,7 +172,7 @@ export function ReviewBody({
   return (
     <article className="reviewBody">
       <p className="meta">
-        Data Studio · {a.engine} {a.version} · {t("자료 버전", "Revision")}{" "}
+        PDAS · {a.engine} {a.version} · {t("자료 버전", "Revision")}{" "}
         {record.revision} · {t("분석", "Run")} #{record.id}
         {times && end ? (
           <>

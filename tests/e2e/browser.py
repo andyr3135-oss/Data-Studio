@@ -99,7 +99,7 @@ def check_operations(page):
                 page.locator('button[title="한국어 / English"]').click()
             for theme in ["dark", "light"]:
                 if page.locator("html").get_attribute("data-theme") != theme:
-                    page.locator("header.top button").last.click()
+                    page.locator(f'[data-theme-choice="{theme}"]').click()
                 create.click()
                 expect(preview).to_contain_text("43.5%")
                 expect(preview.locator("article")).to_have_count(1)
@@ -304,7 +304,7 @@ def main():
                             p.locator('button[title="한국어 / English"]').click()
                         for theme in ["light", "dark"]:
                             if p.locator("html").get_attribute("data-theme") != theme:
-                                p.locator("header.top button").last.click()
+                                p.locator(f'[data-theme-choice="{theme}"]').click()
                             key = f"{w}-{lang}-{theme}"
                             snap(p, "analysis-" + key)
                             expect(panel).to_be_visible()
@@ -352,7 +352,7 @@ def main():
                             p.locator('button[title="한국어 / English"]').click()
                         for theme in ["light", "dark"]:
                             if p.locator("html").get_attribute("data-theme") != theme:
-                                p.locator("header.top button").last.click()
+                                p.locator(f'[data-theme-choice="{theme}"]').click()
                             snap(p, f"rates-{width}-{language}-{theme}")
                 button(p, "가져오기 확정").click()
                 expect(p.locator(".gridPane")).to_be_visible()

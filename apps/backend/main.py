@@ -456,7 +456,7 @@ def create(folder, port, key):
                 require(r, "revision")
                 a = json.loads(r["result"])
                 rows = [
-                    ["Data Studio", a["spec"]["method"]],
+                    ["PDAS", a["spec"]["method"]],
                     ["Engine", a["engine"], a["version"], a["library"]],
                     ["Revision", r["revision"]],
                     ["Variables", *a["variables"]],

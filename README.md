@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/screenshots/readme/hero.png" alt="Data Studio 대표 화면: 결론과 향후 계획 화면과 A4 분석 보고서 표지">
+  <img src="docs/screenshots/readme/hero.png" alt="PDAS 대표 화면: 결론과 향후 계획 화면과 A4 분석 보고서 표지">
 </p>
 
-Data Studio
-===========
+PDAS · Data Analysis Studio
+====================================
 
 **엑셀을 넣으면 통계 분석 → AI 해석 → 결론과 실행 계획 → 보고서까지 한 번에 만드는 로컬 분석 도구**
 
@@ -369,7 +369,7 @@ P95 사용률이 목표에 정확히 도달하면 **증설 검토** 대상이다
 5. 입력값은 작업 이력에 저장하지 않는다. 화면을 나가기 전에 **비교표 CSV**로 보관한다.
 
 ### 업데이트 후 CSV 미리보기
-화면이 비어 있으면 브라우저를 강력 새로고침한다. 이전 서버 안내가 보이면 일반 표 가져오기는 계속 사용할 수 있다. 네트워크 열 자동 인식을 사용하려면 작업을 저장하고 Data Studio 서버를 종료한 뒤 다시 실행한다. Ubuntu에서는 실행 터미널에서 Ctrl+C를 누르고 프로젝트 폴더에서 `.venv/bin/python run.py`를 실행한다. Windows에서는 Stop.ps1과 Start.ps1을 순서대로 실행한다. 새로 열린 탭을 사용한다.
+화면이 비어 있으면 브라우저를 강력 새로고침한다. 이전 서버 안내가 보이면 일반 표 가져오기는 계속 사용할 수 있다. 네트워크 열 자동 인식을 사용하려면 작업을 저장하고 PDAS 서버를 종료한 뒤 다시 실행한다. Ubuntu에서는 실행 터미널에서 Ctrl+C를 누르고 프로젝트 폴더에서 `.venv/bin/python run.py`를 실행한다. Windows에서는 Stop.ps1과 Start.ps1을 순서대로 실행한다. 새로 열린 탭을 사용한다.
 
 ## 소스 실행과 검증
 다른 Ubuntu 환경에서는 일반 사용자용 Python 가상환경, Node 24, Rscript와 jsonlite가 필요하다. 이 개발 PC의 .tools와 .venv는 Git에 포함하지 않는다.

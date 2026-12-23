@@ -461,14 +461,6 @@ export function Grid({
             {t("한 값만 있는 상수 열입니다.", "This column is constant.")}
           </small>
         )}
-        {c.missing > 0 && (
-          <p className="hint">
-            {t(
-              "빈 셀이 있습니다. 분포를 확인하고 처리 방법을 선택하세요.",
-              "Review missing values before choosing a treatment.",
-            )}
-          </p>
-        )}
         {(prep || c.missing > 0) && (
           <div className="stack">
             {[
@@ -539,12 +531,6 @@ export function Grid({
             </div>
           </details>
         )}
-        <small>
-          {t(
-            "첫 셀을 누른 뒤 Shift + 클릭으로 범위 통계를 확인하세요.",
-            "Shift + click a second cell to summarize a range.",
-          )}
-        </small>
         <button className="primary" onClick={() => go("analysis")}>
           <ChartColumn />
           {t("분석하기", "Analyze")}

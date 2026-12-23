@@ -66,12 +66,7 @@ export function BudgetSettings({
         {label && " · " + label}
       </summary>
       <div className="row between wrap">
-        <small>
-          {t(
-            "같은 회선과 약정 조건으로 비교하세요. 금액은 부가세 기준을 통일해 원 단위로 입력하세요.",
-            "Use the same link, term and tax basis. Enter whole KRW.",
-          )}
-        </small>
+        <span />
         <button
           type="button"
           onClick={() => {
@@ -119,12 +114,6 @@ export function BudgetSettings({
         </label>
         {children}
       </div>
-      <small>
-        {t(
-          "손실 절감액은 지연·중단 감소로 매월 아낄 금액의 가정입니다. 통신요금 차액은 제외하세요. 모르면 비워 두세요.",
-          "Enter assumed monthly losses avoided by reducing delays or downtime. Exclude fee changes. Leave unknown values blank.",
-        )}
-      </small>
       {b.vendors.map((v, i) => {
         const patch = (fields: Partial<Vendor>) =>
           update({
@@ -161,12 +150,7 @@ export function BudgetSettings({
           </div>
         );
       })}
-      <small>
-        {t(
-          "설치비·위약금·전환비를 합산하세요. 일회성 비용이 없으면 0, 미정이면 빈칸으로 두세요. 미정 견적은 최저가 비교에서 제외합니다.",
-          "Include installation, termination and migration costs. Enter 0 for none. Unknown upfront cost excludes the quote from ranking.",
-        )}
-      </small>
+      <small>{t("원 단위 · 부가세 기준 통일 · 미정이면 빈칸", "Whole KRW · same tax basis · blank if unknown")}</small>
       {b.demo && (
         <p className="warn">
           {t(
