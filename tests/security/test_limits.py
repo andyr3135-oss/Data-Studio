@@ -34,6 +34,37 @@ def test_unsafe():
         data.parse(b.getvalue(), "x.xlsx")
 
 
+def rewrite(change):
+    wb = Workbook()
+    wb.active.append(["a", "b"])
+    wb.active.append(["=1+1", 2])
+    raw, out = io.BytesIO(), io.BytesIO()
+    wb.save(raw)
+    with zipfile.ZipFile(raw) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in src.namelist():
+            z.writestr(*change(name, src.read(name)))
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("number", [b"60000", b"2000000000", b"2e9", b"nan", b"-5"])
+def test_row_number_is_bounded(number):
+    # A 5 KB file with one distant row made openpyxl produce every row before it.
+    def change(name, body):
+        body = body.replace(b"<f>1+1</f>", b"").replace(b'<row r="1"', b'<row r="' + number + b'"')
+        return name, body
+
+    with pytest.raises(ValueError, match="size"):
+        data.parse(rewrite(change), "x.xlsx")
+
+
+def test_sheet_part_with_another_extension():
+    def change(name, body):
+        return name.replace("sheet1.xml", "sheet1.dat"), body.replace(b"sheet1.xml", b"sheet1.dat")
+
+    with pytest.raises(ValueError, match="unsafe"):
+        data.parse(rewrite(change), "x.xlsx")
+
+
 def test_cancel():
     async def run():
         e = asyncio.Event()

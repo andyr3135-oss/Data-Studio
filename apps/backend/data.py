@@ -98,6 +98,9 @@ def excel(raw, sheet):
                             and a * b <= MAX_CELLS + MAX_COLS,
                             "size",
                         )
+                    if e.tag.endswith("}row") and e.get("r"):
+                        # openpyxl fills every gap before a row, up to its number
+                        require(1 <= float(e.get("r")) <= MAX_ROWS + 1, "size")
                     if e.tag.endswith("}f"):
                         raise ValueError("formula")
                     e.clear()
@@ -107,6 +110,8 @@ def excel(raw, sheet):
     try:
         require(sheet in book.sheetnames or not sheet, "sheet")
         ws = book[sheet] if sheet else book.worksheets[0]
+        # Only .xml parts were checked above, but a sheet part may have any name.
+        require(ws._worksheet_path.lower().endswith(".xml"), "unsafe")
         ws.reset_dimensions()
         return bounded(ws.values), book.sheetnames, ws.title
     finally:
