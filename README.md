@@ -19,6 +19,12 @@ PDAS · Data Analysis Studio
 
 [한 번에 이어지는 흐름](#한-번에-이어지는-흐름) · [주요 기능](#주요-기능) · [아키텍처](#아키텍처) · [화면 갤러리](#화면-갤러리) · [보고서](#분석-보고서) · [검증 기록](#검증-기록) · [로드맵](#개발-진행도와-로드맵) · [빠른 시작](#빠른-시작)
 
+**네 제품이 이어지는 흐름** · PLAC 감지 → PIOC 접수 → PTAC 처리 → PDAS 보고서
+
+<p align="center"><img src="https://raw.githubusercontent.com/andyr3135-oss/Portfolio-Data/main/docs/screenshots/four-products-demo.gif" alt="PLAC가 멈춘 웹 서비스를 찾아 PIOC에 접수하고, 담당자가 PTAC로 고친 뒤 PDAS 월간 보고서에 집계되는 시연"></p>
+
+격리한 시험 서버와 가상 데이터로 촬영했고 기다리는 시간은 줄였습니다.
+
 > [!IMPORTANT]
 > 첫 실행 가능 개발판입니다. Ubuntu Chromium에서 검증했으며 **Windows 11 실기 검증과 실제 업무 자료에서의 판정 기준 검토는 남아 있습니다.** 강점·약점 판정은 일반적인 기준값(변화 10%, 집중도 50%, 상관 0.7, 유의수준 0.05)을 사용합니다.
 
