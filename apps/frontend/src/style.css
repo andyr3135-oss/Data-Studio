@@ -3558,3 +3558,103 @@ dialog::backdrop {
     transform: rotate(12deg);
   }
 }
+
+/* Monthly report from PIOC: on the page and in the preview sheet. */
+.itReport {
+  overflow-wrap: anywhere;
+}
+.itReport .sampleMark {
+  color: var(--amber);
+}
+.itReport .lead {
+  color: var(--text);
+  margin: 12px 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.itReport .trafficStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.itReport .trafficStats :is(small, strong) {
+  display: block;
+}
+.itReport .trafficStats strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.itReport section {
+  margin-top: 22px;
+}
+.itReport h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.itReport .scroll {
+  overflow-x: auto;
+}
+.itReport table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.itReport :is(td, th) {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.itReport :is(td, th):first-child,
+.itReport .todo :is(td, th) {
+  text-align: left;
+}
+.itReport .todo :is(td, th) {
+  white-space: normal;
+  vertical-align: top;
+}
+.itReport .todo :is(td, th):nth-child(n + 3) {
+  width: 12%;
+}
+.itReport td.good {
+  color: var(--green);
+  font-weight: 600;
+}
+.itReport td.bad {
+  color: var(--red);
+  font-weight: 600;
+}
+.itReport svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+}
+[data-theme="dark"] .monthlyPage .itReport svg {
+  border-radius: 8px;
+  background: #e9edf8;
+}
+.itReport .note {
+  color: var(--sub);
+  font-size: 13px;
+}
+.itReport .note ul {
+  margin: 0;
+  padding-left: 18px;
+}
+@media (max-width: 640px) {
+  .itReport :is(.todo, .scroll > svg) {
+    min-width: 520px;
+  }
+  .monthlyPage > .itReport > .meta {
+    margin-top: 12px;
+  }
+  .itReport .trafficStats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

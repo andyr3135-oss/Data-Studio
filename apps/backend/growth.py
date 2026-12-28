@@ -35,6 +35,10 @@ def diagnosed(c, pid, table):
     record(c, pid, _key(table, "diagnose"))
 
 
+def monthly(c, pid, table):
+    record(c, pid, _key(table, "monthly"))
+
+
 def init(c):
     """Create the table once and count the analyses saved before it existed."""
     if c.execute("SELECT 1 FROM sqlite_master WHERE name='growth'").fetchone():

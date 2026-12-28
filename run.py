@@ -33,6 +33,7 @@ def main():
         sock.bind((host, port))
         url = f"http://{host}:{port}/#access={key}"
         app = create(folder, port, key)
+        app.state.pioc.start()
         server = uvicorn.Server(
             uvicorn.Config(
                 app, host=host, port=port, access_log=False, log_level="warning"

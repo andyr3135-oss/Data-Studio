@@ -103,6 +103,7 @@ export type Result = {
 };
 export type Workspace = Project & {
   localAI?: boolean;
+  monthly?: boolean;
   koreanModel?: boolean;
   trafficPatterns?: boolean;
   network?: NetworkMap | null;
@@ -326,6 +327,34 @@ export const errors = (t: T): Record<string, string> => ({
   offline: t(
     "PDAS 서버에 연결하지 못했습니다. 실행 창이 켜져 있는지 확인하고, 다시 열어 저장된 내용을 본 뒤 이어서 하세요.",
     "Could not reach the PDAS server. Check that it is running, then reopen and check what was saved.",
+  ),
+  piockey: t(
+    "연결 키가 맞지 않습니다. PIOC의 설정 → 연결 → PDAS에서 만든 키를 그대로 붙여 넣으세요.",
+    "The key does not match. Paste the key made in PIOC under Settings → Links → PDAS.",
+  ),
+  piocdown: t(
+    "PIOC에 연결하지 못했습니다. PIOC가 켜져 있는지, 포트가 맞는지 확인하세요.",
+    "Could not reach PIOC. Check that it is running and that the port is right.",
+  ),
+  piocport: t(
+    "이 포트의 응답을 PIOC로 확인하지 못했습니다. 포트 번호를 확인하세요.",
+    "The answer on this port is not from PIOC. Check the port number.",
+  ),
+  piocoff: t(
+    "PIOC가 연결되지 않았습니다. 프로젝트 화면의 ‘PIOC 연결’에서 연결하세요.",
+    "PIOC is not connected. Use PIOC link on the Projects page.",
+  ),
+  pioccode: t(
+    "보고서 요청이 만료되었습니다. PIOC에서 다시 누르세요.",
+    "This report request has expired. Start it again in PIOC.",
+  ),
+  piocformat: t(
+    "PIOC가 보낸 자료를 읽지 못했습니다. 두 제품을 최신판으로 맞춘 뒤 다시 시도하세요.",
+    "Could not read the data from PIOC. Update both products and try again.",
+  ),
+  piocfile: t(
+    "연결 설정 파일을 읽지 못했습니다. 다시 연결하세요.",
+    "The link settings could not be read. Connect again.",
   ),
   session: t("실행기로 열어 연결하세요.", "Open via the launcher to connect."),
   empty: t("값을 포함한 표가 필요합니다.", "The dataset is empty."),

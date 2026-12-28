@@ -27,6 +27,12 @@ td,th{text-align:right;padding:4px;border-bottom:1px solid #dce0ee}td:first-chil
 .operations h2{font-size:17px;color:#3945b0;margin:16px 0 6px;break-after:avoid}
 .operations strong{font-variant-numeric:tabular-nums}
 .operations .meta{margin:4px 0 8px}.operations .scroll{overflow:auto}
+.itReport .sampleMark{color:#9b570a}.itReport .lead{font-size:16px;font-weight:700;line-height:1.5;margin:10px 0}
+.itReport .trafficStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:#f3f5ff;border-radius:8px;padding:10px 12px;margin:10px 0}
+.itReport .trafficStats strong{font-size:22px}
+.itReport td.good{color:#0a6b52;font-weight:600}.itReport td.bad{color:#a8291f;font-weight:600}
+.itReport .todo td,.itReport .todo th{text-align:left;vertical-align:top}.itReport .todo th:nth-child(n+3){width:13%}
+.itReport svg{width:100%;height:auto;max-height:62mm}
 @media print{
 h3{break-after:avoid}tr{break-inside:avoid}
 .summary h1{font-size:16pt}.summary .investment{font-size:9pt;line-height:1.35}

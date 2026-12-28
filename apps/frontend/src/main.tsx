@@ -37,6 +37,8 @@ import {
   CheckCircle2,
   Sparkles,
   SquareTerminal,
+  FileText,
+  Link2,
 } from "lucide-react";
 import { SmartContext, type Source } from "./SmartLink";
 import { SmartDesk } from "./SmartDesk";
@@ -49,6 +51,7 @@ import { Importer } from "./Import";
 import { Analysis } from "./Analysis";
 import { Workbench } from "./Workbench";
 import { ReportButton } from "./ReportPreview";
+import { MonthlyOps, PiocLink } from "./MonthlyOps";
 import {
   api,
   importOptions,
@@ -119,6 +122,7 @@ function App() {
   const [newName, name] = useState(""),
     [description, describe] = useState("");
   const working = useRef(false);
+  const incoming = useRef(""); // one-time code from PIOC, used after connecting
   const [smart, inspect] = useState<Source | null>(null);
   const [autorun, setAutorun] = useState(false);
   const [suggestion, suggest] = useState<Pick<Spec, "method" | "x" | "y">>();
@@ -133,6 +137,7 @@ function App() {
     workbench: t("결론과 향후 계획", "Insights & plan"),
     smart: t("스마트 AI 분석", "Smart AI analysis"),
     history: t("작업 이력", "History"),
+    monthly: t("월간 보고서", "Monthly report"),
   };
   const projectPage =
     !["home", "projects"].includes(active) && smart?.kind !== "monthly" && w;
@@ -189,12 +194,46 @@ function App() {
     run(t("연결 중", "Connecting"), async () => {
       if (key) await api("connect", { key });
       await refresh();
+      const code = incoming.current;
+      incoming.current = "";
+      if (code) {
+        const { id } = await api("pioc/open", { code });
+        await refresh();
+        await load(id, clean, true);
+        dialog("");
+        inspect(null);
+        setPage("monthly");
+      }
     });
   useEffect(() => {
-    const key = new URLSearchParams(location.hash.slice(1)).get("access");
-    if (key) history.replaceState(null, "", location.pathname);
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const key = hash.get("access");
+    incoming.current = hash.get("pioc") ?? "";
+    if (key || incoming.current)
+      history.replaceState(null, "", location.pathname);
     void init(key ?? undefined);
   }, []);
+  // PIOC sends the next report to this tab: only the hash changes.
+  useEffect(() => {
+    function arrive() {
+      const code = new URLSearchParams(location.hash.slice(1)).get("pioc");
+      if (!code) return;
+      history.replaceState(null, "", location.pathname);
+      if (working.current) {
+        notify(
+          t(
+            "다른 작업이 진행 중입니다. 끝난 뒤 PIOC에서 다시 누르세요.",
+            "Another task is running. Start the report again in PIOC when it is done.",
+          ),
+        );
+        return;
+      }
+      incoming.current = code;
+      void init();
+    }
+    addEventListener("hashchange", arrive);
+    return () => removeEventListener("hashchange", arrive);
+  });
   function create(f: File | null = null) {
     pendingFile(f);
     name(f ? f.name.replace(/\.[^.]+$/, "").slice(0, 80) : "");
@@ -276,7 +315,7 @@ function App() {
       const a = await load(id, clean, true);
       dialog("");
       inspect(null);
-      setPage(a.head ? "grid" : "import");
+      setPage(a.monthly ? "monthly" : a.head ? "grid" : "import");
     });
   async function make(n: string, d: string) {
     const { id } = await api("projects", { name: n, description: d });
@@ -387,10 +426,14 @@ function App() {
   const commands = [
     ...Object.entries(actions)
       .filter(
-        ([k]) => w?.head || ["home", "projects", "import", "smart"].includes(k),
+        ([k]) =>
+          k === "monthly"
+            ? w?.monthly
+            : w?.head || ["home", "projects", "import", "smart"].includes(k),
       )
       .map(([k, label]) => ({ label, fn: () => go(k) })),
     { label: t("새 프로젝트", "New project"), fn: () => create() },
+    { label: t("PIOC 연결", "PIOC link"), fn: () => dialog("pioc") },
     ...list.map((p) => ({ label: p.name, fn: () => open(p.id) })),
   ].filter((x) => x.label.toLowerCase().includes(cmd.toLowerCase()));
   if (!ready)
@@ -425,6 +468,14 @@ function App() {
                 />
                 <button className="primary">{t("연결", "Connect")}</button>
               </form>
+              {incoming.current && (
+                <p>
+                  {t(
+                    "연결하면 PIOC에서 보낸 월간 보고서가 열립니다.",
+                    "The monthly report from PIOC opens once connected.",
+                  )}
+                </p>
+              )}
               {msg}
             </>
           )}
@@ -449,6 +500,7 @@ function App() {
         </div>
         <div className="group">
           <div className="caps">ANALYTICS</div>
+          {w?.monthly ? nav("monthly", <FileText />) : null}
           {w?.head ? (
             <>
               {nav("grid", <Table2 />)}
@@ -604,10 +656,16 @@ function App() {
               <>
                 <div className="row between heroTitle">
                   <h1>{actions.projects}</h1>
-                  <button className="primary" onClick={() => create()}>
-                    <FolderPlus />
-                    {t("새 프로젝트", "New project")}
-                  </button>
+                  <div className="row wrap">
+                    <button onClick={() => dialog("pioc")}>
+                      <Link2 />
+                      {t("PIOC 연결", "PIOC link")}
+                    </button>
+                    <button className="primary" onClick={() => create()}>
+                      <FolderPlus />
+                      {t("새 프로젝트", "New project")}
+                    </button>
+                  </div>
                 </div>
                 <Projects {...{ list, t, open, remove }} />
               </>
@@ -678,6 +736,9 @@ function App() {
                   )}
                   {w.head > 0 && (
                     <>
+                      {page === "monthly" && w.monthly && (
+                        <MonthlyOps key={w.id} {...{ w, t }} />
+                      )}
                       {page === "grid" && (
                         <TableReadout
                           key={w.id}
@@ -873,6 +934,11 @@ function App() {
               </div>
             ))}
           </div>
+        </Modal>
+      )}
+      {modal === "pioc" && (
+        <Modal close={() => dialog("")} title={t("PIOC 연결", "PIOC link")}>
+          <PiocLink t={t} />
         </Modal>
       )}
       {modal === "palette" && (

@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, diagnosis, growth, insights, monthly, overview, patterns, smart, store
+from . import data, diagnosis, growth, insights, monthly, overview, patterns, pioc, smart, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -52,6 +52,15 @@ class Options(Input):
     sheet: str = Field(default="", max_length=100)
 
 
+class Partner(Input):
+    port: int = Field(ge=1024, le=65535)
+    key: str = Field(max_length=200)
+
+
+class Code(Input):
+    code: str = Field(pattern=r"^[A-Za-z0-9_-]{16,64}$")
+
+
 class Login(Input):
     key: str = Field(max_length=128)
 
@@ -61,7 +70,11 @@ def create(folder, port, key):
     folder.mkdir(exist_ok=True, parents=True, mode=0o700)
     path = folder / "studio.sqlite3"
     store.init(path)
+    with db(path) as c:
+        pioc.init(c)
+    link = pioc.Link(folder, path, port)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.pioc = link
     cookie = secrets.token_urlsafe(32)
     cname = f"ds_{port}"
     host = f"127.0.0.1:{port}"
@@ -131,6 +144,26 @@ def create(folder, port, key):
         res = JSONResponse({"ok": True})
         res.set_cookie(cname, cookie, httponly=True, samesite="strict", path="/api")
         return res
+
+    @app.get("/api/pioc")
+    def partner():
+        return link.view()
+
+    @app.post("/api/pioc")
+    def partner_connect(item: Partner):
+        return link.connect(item.port, item.key)
+
+    @app.delete("/api/pioc")
+    def partner_disconnect():
+        return link.disconnect()
+
+    @app.post("/api/pioc/open")
+    def partner_open(item: Code):
+        return link.receive(item.code)
+
+    @app.get("/api/projects/{pid}/monthly")
+    def monthly_report(pid: int):
+        return pioc.report(path, pid)
 
     @app.get("/api/projects")
     def projects():
@@ -264,6 +297,7 @@ def create(folder, port, key):
         require(page >= 0 and len(q) < 200)
         with db(path) as c:
             p = store.project(c, pid)
+            p["monthly"] = bool(c.execute("SELECT 1 FROM pioc WHERE pid=?", (pid,)).fetchone())
             p["canRedo"] = bool(json.loads(p.pop("redo")))
             p["history"] = [
                 {**dict(r), "result": json.loads(r["result"])}
