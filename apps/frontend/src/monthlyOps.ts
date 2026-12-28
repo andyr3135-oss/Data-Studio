@@ -62,7 +62,7 @@ export function actionText(a: Action, r: Monthly, t: T): [string, string] {
       t(`남은 요청이 ${a.before}건에서 ${a.n}건으로 증가`, `Open tickets went from ${a.before} to ${a.n}`)];
     case "rising": return [t(`${name} 요청이 늘어난 원인 확인`, `Find out why ${name} tickets rose`),
       t(`접수가 ${a.before}건에서 ${a.n}건으로 증가`, `Received went from ${a.before} to ${a.n}`)];
-    case "server": return [t("반복된 서버 장애의 원인을 PLAC에서 확인", "Check the causes of server failures in PLAC"),
+    case "server": return [t("서버 장애의 원인을 PLAC에서 확인", "Check the causes of server failures in PLAC"),
       t(`PLAC가 찾은 서버 장애 ${a.n}건`, `${a.n} server failures found by PLAC`)];
     case "reopened": return [t("다시 열린 요청의 해결 방법 점검", "Review how reopened tickets were solved"),
       t(`해결 ${a.of}건 중 ${a.n}건이 다시 열린 적 있음`, `${a.n} of ${a.of} solved tickets had been reopened`)];
