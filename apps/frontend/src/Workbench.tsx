@@ -269,8 +269,9 @@ function Plot({ run, cols, t }: { run: Run | undefined; cols: string[]; t: T }) 
 }
 
 export function Workbench({
-  w, t, lang, r, go, recommend, autorun = false, started,
+  w, t, lang, r, go, recommend, autorun = false, started, finished,
 }: {
+  finished: () => void;
   autorun?: boolean;
   started?: () => void;
   w: Workspace;
@@ -344,6 +345,7 @@ export function Workbench({
       const out: Diagnosis = await api(`projects/${w.id}/diagnose`, { rev: w.head, engine, job: job.current });
       setD(out);
       setCreated(new Date());
+      finished();
       mark({});
       pick(Math.max(0, out.runs.findIndex((x) => x.method !== "screen")));
       setView("conclusion");

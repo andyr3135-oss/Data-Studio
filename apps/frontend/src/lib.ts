@@ -5,6 +5,8 @@ export type Project = {
   description: string;
   head: number;
   updated: string;
+  analyses: number;
+  analyzed: string | null;
 };
 export type Column = {
   name: string;
@@ -135,11 +137,18 @@ function patience(path: string, body: unknown) {
   if (/^projects\/\d+\?/.test(path) || path === "smart/model") return 90;
   return 30;
 }
+// Decoration stops while the server works, so it takes no CPU from the engines.
+let open = 0;
+function waiting(change: number) {
+  open += change;
+  globalThis.document?.documentElement.toggleAttribute("data-waiting", open > 0);
+}
 export async function api(
   path: string,
   body?: unknown,
   method?: string,
 ): Promise<any> {
+  waiting(1);
   try {
     const res = await fetch("/api/" + path, {
       method: method ?? (body ? "POST" : "GET"),
@@ -170,6 +179,8 @@ export async function api(
     if (e instanceof TypeError) throw new Error("offline");
     if (e instanceof SyntaxError) throw new Error("server");
     throw e;
+  } finally {
+    waiting(-1);
   }
 }
 export function save(blob: Blob, name: string) {

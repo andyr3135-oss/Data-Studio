@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from contextlib import contextmanager, closing
+from . import growth
 from .data import profile, require
 from .patterns import hourly_profile
 
@@ -30,6 +31,7 @@ def init(path):
           id INTEGER PRIMARY KEY AUTOINCREMENT,pid INTEGER REFERENCES project ON DELETE CASCADE,
           revision INTEGER, result TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
         """)
+        growth.init(c)
 
 
 def project(c, pid):

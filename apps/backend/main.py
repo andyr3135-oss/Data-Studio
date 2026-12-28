@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import data, diagnosis, insights, monthly, overview, patterns, smart, store
+from . import data, diagnosis, growth, insights, monthly, overview, patterns, smart, store
 from . import network as traffic
 from .analysis import ROOT, RSCRIPT, Spec, compute
 from .data import require
@@ -140,7 +140,10 @@ def create(folder, port, key):
                 "projects": [
                     dict(r)
                     for r in c.execute(
-                        "SELECT id,name,description,head,updated,created FROM project ORDER BY updated DESC,id DESC"
+                        "SELECT id,name,description,head,updated,created,"
+                        "(SELECT COUNT(*) FROM growth WHERE pid=project.id) analyses,"
+                        "(SELECT MAX(last) FROM growth WHERE pid=project.id) analyzed "
+                        "FROM project ORDER BY updated DESC,id DESC"
                     )
                 ],
             }
@@ -420,6 +423,7 @@ def create(folder, port, key):
                     "INSERT INTO analysis(pid,revision,result) VALUES(?,?,?)",
                     (pid, req.rev, dump(result)),
                 ).lastrowid
+                growth.record(c, pid, growth.run_key(table, req.spec.model_dump()))
             return {"id": rid, "result": result, "revision": req.rev}
         finally:
             jobs.pop(req.job, None)
@@ -436,6 +440,7 @@ def create(folder, port, key):
             require(not cancel.is_set(), "cancelled")
             with db(path) as c:
                 require(store.project(c, pid)["head"] == req.rev, "stale")
+                growth.diagnosed(c, pid, table)
             return diagnosis.finite(result)
         finally:
             jobs.pop(req.job, None)

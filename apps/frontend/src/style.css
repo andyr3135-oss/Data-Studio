@@ -3339,3 +3339,222 @@ dialog::backdrop {
 }
 
 .basis{font-size:12px;color:var(--sub)}.basis>summary{cursor:pointer;width:max-content;font-weight:600}.basis>p{margin:6px 0 0}
+/* Aquarium: a quiet mini window in the sidebar. Same colours in both themes. */
+.tankSlot {
+  margin-block: -8px; /* the menus are spaced wider than a mini window needs */
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  align-items: flex-end;
+}
+.tank {
+  position: relative;
+  width: 100%;
+  height: min(136px, 100cqh);
+  display: flex;
+  --k: 1;
+  --pad: 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(90% 120% at 72% -30%, rgb(94 196 205 / 34%), transparent 62%),
+    linear-gradient(#0f5468, #0c3150 48%, #081c36);
+  box-shadow: 0 8px 22px -10px rgb(4 15 31 / 60%);
+}
+.rail .whale {
+  --size: max(24px, calc(var(--w) * var(--k)));
+  --tall: calc(var(--size) * 0.918);
+  --span: calc(100cqw - 24px - var(--size));
+  position: absolute;
+  left: 12px;
+  top: calc(
+    var(--pad) + (min(136px, 100cqh) - 2 * var(--pad) - var(--tall)) *
+      var(--lane)
+  );
+  width: var(--size);
+  min-width: 0;
+  height: max(24px, var(--tall));
+  padding: 0;
+  display: block;
+  transform: translateX(calc(var(--span) * var(--at)));
+  transition: width 1.2s ease;
+  animation: swim var(--lap) linear var(--start) infinite;
+}
+.whale span,
+.whale img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.whale .turn {
+  /* the drawing faces left; laps start to the right */
+  animation: turn var(--lap) linear var(--start) infinite;
+}
+.whale .glide {
+  animation: glide calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+/* origins sit on the joints of the drawing */
+.whale .tail {
+  transform-origin: 77% 14%;
+  animation: tail var(--beat) ease-in-out infinite alternate;
+}
+.whale .fin {
+  transform-origin: 28% 56%;
+  animation: fin calc(var(--beat) * 1.4) ease-in-out infinite alternate;
+}
+.rail .whale:hover {
+  background: none;
+}
+/* A whale waits while it is pointed at; all of them wait while the server works. */
+.whale:is(:hover, :focus-visible),
+.whale:is(:hover, :focus-visible) *,
+[data-waiting] .whale,
+[data-waiting] .whale * {
+  animation-play-state: paused;
+}
+.tank :focus-visible {
+  outline: 2px solid #8fe3e6;
+  outline-offset: 1px;
+}
+.rail .tankClose {
+  position: absolute;
+  z-index: 200;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  color: #dcebf7;
+  background: rgb(4 15 31 / 45%);
+}
+.rail .tankClose:hover {
+  background: rgb(4 15 31 / 80%);
+}
+.tankClose svg {
+  width: 14px;
+}
+.rail .tankShow {
+  height: 30px;
+  padding: 0 10px;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.tankShow img {
+  width: 20px;
+}
+@container (max-height: 109px) {
+  .tank {
+    --k: 0.55;
+    --pad: 8px;
+  }
+}
+@container (max-height: 63px) {
+  .tank,
+  .rail .tankShow {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .tank,
+  .rail .tankShow {
+    display: none;
+  }
+}
+.collapsed .tank,
+.collapsed .rail .tankShow {
+  display: none;
+}
+/* Whales that stand still would hide each other for good, so they line up. */
+@media (prefers-reduced-motion: reduce) {
+  .tank {
+    padding: 0 36px 0 12px;
+    align-items: flex-start;
+    justify-content: space-evenly;
+    gap: 2px;
+  }
+  .rail .whale {
+    position: relative;
+    left: 0;
+    flex: 0 1 var(--size);
+    min-width: 24px;
+    height: auto;
+    min-height: 24px;
+    aspect-ratio: 340 / 312;
+    transform: none;
+  }
+}
+@keyframes swim {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  4% {
+    transform: translateX(calc(var(--span) * 0.03));
+  }
+  46% {
+    transform: translateX(calc(var(--span) * 0.97));
+  }
+  50% {
+    transform: translateX(var(--span));
+  }
+  54% {
+    transform: translateX(calc(var(--span) * 0.97));
+  }
+  96% {
+    transform: translateX(calc(var(--span) * 0.03));
+  }
+}
+@keyframes turn {
+  0% {
+    transform: scaleX(0.12);
+  }
+  0.01% {
+    transform: scaleX(-0.12);
+  }
+  1.6%,
+  48.4% {
+    transform: scaleX(-1);
+  }
+  49.99% {
+    transform: scaleX(-0.12);
+  }
+  50% {
+    transform: scaleX(0.12);
+  }
+  51.6%,
+  98.4% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.12);
+  }
+}
+@keyframes glide {
+  from {
+    transform: translateY(-3%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(3%) rotate(4deg);
+  }
+}
+@keyframes tail {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+@keyframes fin {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}

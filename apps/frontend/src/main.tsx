@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { SmartContext, type Source } from "./SmartLink";
 import { SmartDesk } from "./SmartDesk";
+import { Aquarium } from "./Aquarium";
 import { Home, Projects } from "./Home";
 import { Grid } from "./Grid";
 import { TableReadout } from "./Readout";
@@ -182,6 +183,8 @@ function App() {
     engine(d.r);
     connect(true);
   }
+  // The analysis is already saved; a failed count must not hide its result.
+  const recount = () => void refresh().catch(() => {});
   const init = (key?: string) =>
     run(t("연결 중", "Connecting"), async () => {
       if (key) await api("connect", { key });
@@ -355,6 +358,7 @@ function App() {
       await load(w.id, query);
       result(out);
       setPage("analysis");
+      recount();
     });
   const download = (fmt: string, id = 0) =>
     run(t("내보내는 중", "Exporting"), async () => {
@@ -486,7 +490,7 @@ function App() {
             </small>
           )}
         </div>
-        <div className="spacer" />
+        <Aquarium {...{ list, t, open }} />
         <div className="local">
           <span className="drive">
             <HardDrive />
@@ -715,6 +719,7 @@ function App() {
                           {...{ w, t, lang, r, go }}
                           autorun={autorun}
                           started={() => setAutorun(false)}
+                          finished={recount}
                           recommend={(index, method, y) => {
                             select(index);
                             result(null);
