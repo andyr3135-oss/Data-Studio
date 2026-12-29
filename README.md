@@ -7,6 +7,10 @@ PDAS · Data Analysis Studio
 
 **엑셀을 넣으면 통계 분석 → AI 해석 → 결론과 실행 계획 → 보고서까지 한 번에 만드는 로컬 분석 도구**
 
+<a href="docs/presentation/PDAS.pdf"><img src="https://raw.githubusercontent.com/andyr3135-oss/Portfolio-Data/main/docs/presentation/web/pdas/01.webp" alt="PDAS 소개 PPT 표지, 누르면 PDF 열기" width="480"></a>
+
+**소개 PPT 8장** · **[바로 보기 (PDF)](docs/presentation/PDAS.pdf)** · [PPT 내려받기](docs/presentation/PDAS.pptx?raw=true) (시연 영상 포함, 편집하려면 [Pretendard](https://github.com/orioncactus/pretendard) 글꼴 필요) · [PPT 6개 모아 보기](https://github.com/andyr3135-oss/Portfolio-Data#ppt-모아-보기)
+
 통계를 몰라도 데이터에서 **무엇이 잘되고(강점), 무엇이 뒤처지는지(약점)**, 키울 기회와 주의할 위험을 읽고, 이번 주부터 다음 분기까지의 실행 계획을 목표 수치와 함께 받습니다. 모든 수치는 R 또는 Python이 이 PC에서 계산하고, 로컬 AI는 숫자 없이 해석 문장만 씁니다.
 
 ![version](https://img.shields.io/badge/version-0.1.0-3b4fd8)
@@ -18,8 +22,6 @@ PDAS · Data Analysis Studio
 ![i18n](https://img.shields.io/badge/한국어%20%2F%20English-Light%20%2F%20Dark-475569)
 
 [한 번에 이어지는 흐름](#한-번에-이어지는-흐름) · [주요 기능](#주요-기능) · [아키텍처](#아키텍처) · [화면 갤러리](#화면-갤러리) · [보고서](#분석-보고서) · [검증 기록](#검증-기록) · [로드맵](#개발-진행도와-로드맵) · [빠른 시작](#빠른-시작)
-
-**발표 자료** · [PDAS PPT](docs/presentation/PDAS.pptx) · [PDF](docs/presentation/PDAS.pdf) (8장, 시연 영상은 PPT에 포함, 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard))
 
 **네 제품이 이어지는 흐름** · PLAC 감지 → PIOC 접수 → PTAC 처리 → PDAS 보고서
 
