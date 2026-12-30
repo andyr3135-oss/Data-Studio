@@ -1,70 +1,75 @@
 :root {
   font-family:
-    Inter, "Segoe UI", "Malgun Gothic", "Noto Sans CJK KR", Arial, sans-serif;
+    Pretendard, Inter, "Segoe UI", "Malgun Gothic", "Noto Sans CJK KR", Arial, sans-serif;
   color-scheme: light;
-  --bg: #f5f6fa;
-  --rail: #fbfbfd;
+  --bg: #f4f5f7;
+  --rail: #fbfbfc;
   --panel: #fff;
-  --text: #182037;
-  --sub: #5d687d;
-  --line: #e2e6ee;
-  --hover: #f0f3f8;
-  --accent: #4855d8;
-  --button: #4755dc;
-  --pale: #edf0ff;
-  --soft: #f7f8ff;
-  --tint: #bfc8f6;
-  --green: #078871;
-  --mint: #e4f7f1;
-  --amber: #9b570a;
-  --warning: #fff6e4;
-  --shadow: 0 1px 2px rgb(21 36 83 / 5%), 0 6px 18px -8px rgb(21 36 83 / 10%);
-  --shadow-lg: 0 24px 60px -20px rgb(21 36 83 / 32%), 0 2px 6px rgb(21 36 83 / 6%);
-  --ring: 0 0 0 3px rgb(72 85 216 / 22%);
-  --glass: rgb(245 246 250 / 82%);
-  --raised: #f9fafc;
-  --red: #b42318;
-  --danger: #fdecea;
-  --code: #0f1422;
-  --codeText: #dfe6ff;
+  --text: #17181b;
+  --sub: #5a5f68;
+  --line: #e0e3e8;
+  --hover: #eff1f4;
+  --accent: #1d5fc4;
+  --button: #1d5fc4;
+  --button-hover: #174ea3;
+  --on-button: #fff;
+  /* This product: only the line of the bar and the current menu. */
+  --brand: #6a4fd0;
+  --pale: #e6effc;
+  --soft: #f5f8fd;
+  --tint: #b5cdf0;
+  --green: #156838;
+  --mint: #e0f2e7;
+  --amber: #87520b;
+  --warning: #fbf0da;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%);
+  --shadow-lg: 0 14px 36px rgb(16 24 40 / 18%);
+  --ring: 0 0 0 3px rgb(29 95 196 / 30%);
+  --raised: #f8f9fa;
+  --red: #b0262a;
+  --danger: #fbe6e5;
+  --code: #17181b;
+  --codeText: #e6e8eb;
   --space: 24px;
-  --radius: 14px;
+  --radius: 12px;
   --radius-sm: 8px;
   --bar: 60px;
-  --railW: 240px;
+  --railW: 260px;
   color: var(--text);
   background: var(--bg);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   letter-spacing: -0.018em;
   font-synthesis: none;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #10141d;
-  --panel: #181e2a;
-  --rail: #131823;
-  --raised: #1e2533;
-  --glass: rgb(16 20 29 / 80%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px -12px rgb(0 0 0 / 50%);
-  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 70%);
-  --ring: 0 0 0 3px rgb(166 178 255 / 26%);
-  --red: #ff9b8f;
-  --danger: #3d1f1d;
-  --code: #0b0e15;
-  --text: #edf1ff;
-  --sub: #abb7cc;
-  --line: #30394a;
-  --hover: #283247;
-  --accent: #a6b2ff;
-  --button: #505edc;
-  --pale: #283357;
-  --soft: #1d263c;
-  --tint: #44588c;
-  --green: #53ceaf;
-  --mint: #173e3a;
-  --warning: #3b301d;
-  --amber: #f6c579;
+  --bg: #080d18;
+  --panel: #111a2b;
+  --rail: #0e1728;
+  --raised: #162136;
+  --shadow: inset 0 1px 0 rgb(170 205 255 / 7%), 0 8px 24px rgb(0 0 0 / 28%);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 55%);
+  --ring: 0 0 0 3px rgb(125 180 255 / 40%);
+  --red: #ff7b72;
+  --danger: #36130f;
+  --code: #0b0c0e;
+  --text: #f0f5fd;
+  --sub: #aab8d0;
+  --line: #22304a;
+  --hover: #1b2840;
+  --accent: #7db4ff;
+  --button: #7db4ff;
+  --button-hover: #a3caff;
+  --on-button: #071426;
+  --brand: #a990ff;
+  --pale: #17325c;
+  --soft: #15233b;
+  --tint: #34527f;
+  --green: #5fd08a;
+  --mint: #12291b;
+  --warning: #30230c;
+  --amber: #f5b13d;
 }
 * {
   box-sizing: border-box;
@@ -107,7 +112,7 @@ summary {
   height: 36px;
   border-radius: 7px;
   padding: 0 13px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 550;
 }
 button:hover,
@@ -125,13 +130,12 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 button.primary {
-  color: #fff;
+  color: var(--on-button);
   background: var(--button);
   border-color: transparent;
-  box-shadow: 0 2px 3px #2c37a217;
 }
 button.primary:hover {
-  background: #3543c9;
+  background: var(--button-hover);
 }
 button.outline {
   box-shadow: var(--shadow);
@@ -140,7 +144,7 @@ button.large,
 .drop .primary {
   height: 40px;
   padding: 0 19px;
-  font-size: 14px;
+  font-size: 16px;
 }
 svg {
   height: 17px;
@@ -163,11 +167,11 @@ h1 {
   overflow-wrap: anywhere;
 }
 h2 {
-  font-size: 17px;
+  font-size: 19px;
   letter-spacing: -0.03em;
 }
 h3 {
-  font-size: 15px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -180,7 +184,7 @@ p {
 small,
 .meta,
 .note {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--sub);
   line-height: 1.6;
 }
@@ -223,8 +227,6 @@ small {
   height: 100dvh;
   overflow: auto;
   padding: 0 12px 18px;
-  background: var(--rail);
-  border-right: 1px solid var(--line);
 }
 .rail button,
 .top button,
@@ -268,7 +270,7 @@ dialog header button,
   letter-spacing: -0.03em;
 }
 .brand small {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: -0.02em;
@@ -283,7 +285,7 @@ dialog header button,
   justify-content: space-between;
   height: 24px;
   margin: 0 12px 5px;
-  font-size: 10.5px;
+  font-size: 13px;
   color: var(--sub);
   font-weight: 650;
   letter-spacing: 0.07em;
@@ -299,7 +301,7 @@ dialog header button,
   justify-content: flex-start;
   padding: 0 12px;
   gap: 12px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   min-width: 0;
 }
@@ -315,8 +317,8 @@ dialog header button,
 }
 .nav.current,
 .nav.current:hover {
-  background: var(--pale);
-  color: var(--accent);
+  background: var(--hover);
+  color: var(--text);
   font-weight: 650;
 }
 .nav.selected {
@@ -332,7 +334,7 @@ dialog header button,
   line-height: 1.75;
 }
 .recent .nav {
-  font-size: 13px;
+  font-size: 15px;
   height: 32px;
 }
 .recent .nav svg {
@@ -344,18 +346,18 @@ dialog header button,
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .local small {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .local i {
   display: inline-block;
   width: 7px;
   height: 7px;
   margin-right: 6px;
-  background: #18ad84;
+  background: var(--green);
   border-radius: 50%;
 }
 .drive,
@@ -396,8 +398,7 @@ dialog header button,
   height: var(--bar);
   padding: 0 28px;
   gap: 11px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 15px;
 }
 .top button {
   height: 33px;
@@ -443,7 +444,7 @@ dialog header button,
   border: 1px solid var(--line);
   background: var(--rail);
   font-weight: 400;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .crumb {
   max-width: 32%;
@@ -452,7 +453,7 @@ dialog header button,
 kbd {
   margin-left: auto;
   font:
-    11px "Segoe UI",
+    13px "Segoe UI",
     sans-serif;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -474,7 +475,7 @@ kbd {
 }
 .heroTitle p {
   margin-top: 7px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .drop {
   display: flex;
@@ -495,12 +496,12 @@ kbd {
   border-color: var(--accent);
 }
 .drop p {
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 4px;
 }
 .drop .primary {
   height: 37px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .uploadIcon {
   height: 48px;
@@ -518,7 +519,7 @@ kbd {
   margin: 30px 0 13px;
 }
 .sectionTitle h2 {
-  font-size: 16px;
+  font-size: 18px;
 }
 .sectionTitle .link {
   height: 26px;
@@ -576,7 +577,7 @@ kbd {
   height: 20px;
 }
 .sample p {
-  font-size: 12.5px;
+  font-size: 14px;
   margin-top: 4px;
   font-weight: 400;
 }
@@ -613,13 +614,13 @@ kbd {
   height: 85px;
   justify-content: center;
   color: var(--sub);
-  font-size: 13px;
+  font-size: 15px;
 }
 .viewTitle {
   margin-bottom: 22px;
 }
 .viewTitle h1 {
-  font-size: 22px;
+  font-size: 24px;
 }
 .viewTitle .meta {
   margin-top: 5px;
@@ -639,7 +640,7 @@ select {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 400;
   min-width: 0;
 }
@@ -653,7 +654,7 @@ select:focus {
 }
 label,
 legend {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 550;
   display: grid;
   gap: 6px;
@@ -679,7 +680,6 @@ dialog {
 }
 dialog::backdrop {
   background: #0d142b55;
-  backdrop-filter: blur(2px);
 }
 dialog header {
   margin-bottom: 15px;
@@ -733,7 +733,7 @@ table {
   width: 100%;
   text-align: left;
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: 15px;
 }
 td,
 th {
@@ -851,7 +851,7 @@ tbody tr:last-child td {
 }
 .type {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
 }
 .dataTable td:first-child,
 .dataTable th:first-child {
@@ -863,7 +863,7 @@ tbody tr:last-child td {
   text-align: center;
   color: var(--sub);
   background: var(--rail);
-  font-size: 12px;
+  font-size: 14px;
 }
 .dataTable th:first-child {
   z-index: 5;
@@ -904,7 +904,7 @@ tbody tr:last-child td {
 .foot {
   padding-block: 7px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
 }
 .foot button {
   padding: 0 6px;
@@ -927,7 +927,7 @@ tbody tr:last-child td {
 dl {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .health {
   padding: 14px 0;
@@ -958,7 +958,7 @@ dd {
   background: var(--warning);
   padding: 9px 12px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .analysisLayout {
   grid-template-columns: 290px minmax(0, 1fr);
@@ -983,7 +983,7 @@ dd {
   color: var(--sub);
   padding: 0 12px;
   border: 0;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .seg .on {
   background: var(--panel);
@@ -1017,7 +1017,7 @@ dd {
   gap: 8px;
   text-align: left;
   align-items: center;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--accent);
   padding: 12px 16px;
   background: var(--soft);
@@ -1052,7 +1052,7 @@ dd {
   overflow-wrap: anywhere;
 }
 .axis {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--sub);
   margin-bottom: -35px;
   z-index: 1;
@@ -1103,14 +1103,14 @@ pre {
   max-width: 92%;
   padding: 11px 18px;
   border-radius: 9px;
-  background: #202943;
+  background: #2a2c31;
   color: #fff;
   box-shadow: 0 6px 24px #11193222;
 }
 .busy button,
 .toast button {
   background: none;
-  border-color: #8994ac;
+  border-color: #868b94;
   height: 28px;
   color: #fff;
 }
@@ -1135,7 +1135,7 @@ pre {
 }
 @media (max-width: 1150px) {
   :root {
-    --railW: 192px;
+    --railW: 216px;
   }
   .rail {
     padding-inline: 9px;
@@ -1234,7 +1234,7 @@ pre {
     padding: 0 8px;
   }
   .heroTitle h1 {
-    font-size: 22px;
+    font-size: 24px;
   }
   .shell.collapsed {
     --railW: 0px;
@@ -1365,7 +1365,7 @@ pre {
 .trafficReview caption {
   text-align: left;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
   padding: 8px 12px;
 }
 .trafficReview .meta {
@@ -1392,7 +1392,7 @@ pre {
   padding: 12px 16px;
 }
 .trafficStats strong {
-  font-size: 20px;
+  font-size: 21px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -1431,7 +1431,7 @@ pre {
 .contracts > summary::after {
   content: "+";
   margin-left: auto;
-  font-size: 18px;
+  font-size: 20px;
 }
 .contracts[open] > summary::after {
   content: "−";
@@ -1461,7 +1461,7 @@ pre {
   font-variant-numeric: tabular-nums;
 }
 .contracts strong {
-  font-size: 17px;
+  font-size: 19px;
 }
 @media (max-width: 600px) {
   .contractChoice,
@@ -1486,7 +1486,7 @@ pre {
 .lineReview span {
   background: var(--panel);
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1514,11 +1514,11 @@ pre {
 .investment h3,
 .reviewBody h3 {
   color: var(--accent);
-  font-size: 15px;
+  font-size: 16px;
 }
 .investment p strong,
 .reviewBody p strong {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text);
 }
 .reviewBody ul {
@@ -1598,7 +1598,7 @@ pre {
 }
 .reportDialog .operations h2 {
   margin: 12px 0 4px;
-  font-size: 17px;
+  font-size: 19px;
 }
 .reportDialog .operations td,
 .reportDialog .operations th {
@@ -1705,7 +1705,7 @@ body:has(.reportDialog[open]) {
 }
 .investment .trafficStats strong {
   display: block;
-  font-size: 17px;
+  font-size: 19px;
 }
 .investment .bestQuote td {
   background: var(--mint);
@@ -1803,7 +1803,7 @@ body:has(.reportDialog[open]) {
   color: var(--accent);
 }
 .modelInfo {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--sub);
 }
 .modelInfo > summary {
@@ -1859,7 +1859,7 @@ body:has(.reportDialog[open]) {
 }
 .hourChart p {
   color: var(--sub);
-  font-size: 13px;
+  font-size: 15px;
   margin: 4px 0 10px;
 }
 .hourBars {
@@ -1891,7 +1891,7 @@ body:has(.reportDialog[open]) {
 .hourAxis {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--sub);
 }
 .hourChart output {
@@ -2032,7 +2032,7 @@ body:has(.reportDialog[open]) {
 .smartEvidence h3 span {
   background: var(--warning);
   color: var(--amber);
-  font-size: 12px;
+  font-size: 14px;
   padding: 2px 8px;
   flex-shrink: 0;
   border-radius: 6px;
@@ -2048,7 +2048,7 @@ body:has(.reportDialog[open]) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 15px;
   padding: 4px 0;
 }
 .smartEvidence dt {
@@ -2059,7 +2059,7 @@ body:has(.reportDialog[open]) {
   font-weight: 600;
 }
 .smartEvidence summary {
-  font-size: 12px;
+  font-size: 14px;
   height: 30px;
 }
 .smartEvidence details[open] summary {
@@ -2133,7 +2133,7 @@ body:has(.reportDialog[open]) {
     text-align: left;
   }
   .smart h1 {
-    font-size: 22px;
+    font-size: 24px;
   }
   .smart .smartFields > :nth-child(2) {
     grid-row: auto;
@@ -2143,7 +2143,7 @@ body:has(.reportDialog[open]) {
 /* ── Modern layer: layered surfaces, glass bar, rings, pills ── */
 html {
   /* Keep scrolled-to and focused elements clear of the sticky top bar. */
-  scroll-padding-top: calc(var(--bar) + 12px);
+  scroll-padding-top: calc(var(--bar) + 24px);
 }
 button,
 summary {
@@ -2157,15 +2157,6 @@ summary {
 }
 button:not(:disabled):active {
   transform: translateY(1px);
-}
-button.primary {
-  background: linear-gradient(180deg, #5562e6, var(--button));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 18%),
-    0 2px 6px -1px rgb(44 55 162 / 35%);
-}
-button.primary:hover {
-  background: linear-gradient(180deg, #4b58df, #3543c9);
 }
 input:not([type="file"]),
 select,
@@ -2186,22 +2177,10 @@ textarea:focus {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--glass);
-  backdrop-filter: saturate(160%) blur(12px);
 }
 .nav {
   border-radius: var(--radius-sm);
   position: relative;
-}
-.nav.current::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--accent);
 }
 .panel,
 .projectList {
@@ -2209,9 +2188,6 @@ textarea:focus {
 }
 dialog {
   box-shadow: var(--shadow-lg);
-}
-dialog::backdrop {
-  backdrop-filter: blur(3px);
 }
 
 /* ── Analysis workbench ── */
@@ -2294,7 +2270,7 @@ dialog::backdrop {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--raised);
-  font-size: 13px;
+  font-size: 15px;
 }
 .wbSteps b {
   display: grid;
@@ -2304,7 +2280,7 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--accent);
   color: var(--panel);
-  font-size: 12px;
+  font-size: 14px;
 }
 .wbRunning {
   display: flex;
@@ -2317,7 +2293,7 @@ dialog::backdrop {
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 15px;
 }
 .wbError {
   background: var(--danger);
@@ -2352,13 +2328,13 @@ dialog::backdrop {
 }
 .wbScore small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
 }
 .wbScore strong {
-  font-size: 17px;
+  font-size: 19px;
 }
 .wbScore .muted {
-  font-size: 12px;
+  font-size: 14px;
 }
 .ring {
   --deg: calc(var(--score) * 3.6deg);
@@ -2396,11 +2372,11 @@ dialog::backdrop {
   grid-row: span 2;
 }
 .count b {
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.1;
 }
 .count span {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--sub);
 }
 .count.critical svg,
@@ -2474,7 +2450,7 @@ dialog::backdrop {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: 15px;
   margin-right: auto;
   white-space: nowrap;
 }
@@ -2482,7 +2458,7 @@ dialog::backdrop {
   color: var(--accent);
 }
 .pane > header .muted {
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2490,13 +2466,13 @@ dialog::backdrop {
 .pane > header button {
   height: 30px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .pane > header select {
   width: auto;
   max-width: 55%;
   height: 30px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .tabs {
   display: flex;
@@ -2519,7 +2495,7 @@ dialog::backdrop {
   background: var(--code);
   color: var(--codeText);
   font:
-    12.5px/1.6 "JetBrains Mono",
+    14px/1.6 "JetBrains Mono",
     Consolas,
     "D2Coding",
     "DejaVu Sans Mono",
@@ -2540,11 +2516,11 @@ dialog::backdrop {
   padding-right: 12px;
   text-align: right;
   font-style: normal;
-  color: #5b6684;
+  color: #868b94;
   user-select: none;
 }
 .code .comment {
-  color: #8fa0c8;
+  color: #a5abb5;
 }
 .console {
   padding: 8px;
@@ -2571,19 +2547,19 @@ dialog::backdrop {
   background: rgb(255 255 255 / 5%);
 }
 .console .entry.picked {
-  border-color: #3d4a7a;
-  background: rgb(120 140 255 / 10%);
+  border-color: #34527f;
+  background: rgb(125 180 255 / 10%);
 }
 .console .prompt {
-  color: #9fb0ff;
+  color: #7db4ff;
   font-weight: 600;
 }
 .console .source {
-  color: #7d8bb0;
-  font-size: 11px;
+  color: #969ca6;
+  font-size: 13px;
 }
 .console .out {
-  color: #dfe6ff;
+  color: #e6e8eb;
 }
 .scroll {
   flex: 1;
@@ -2592,7 +2568,7 @@ dialog::backdrop {
 .envTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .envTable th {
   position: sticky;
@@ -2601,7 +2577,7 @@ dialog::backdrop {
   text-align: left;
   font-weight: 600;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 13px;
   padding: 7px 10px;
   border-bottom: 1px solid var(--line);
 }
@@ -2629,7 +2605,7 @@ dialog::backdrop {
   border-radius: 999px;
   background: var(--pale);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 .plotBody {
@@ -2651,7 +2627,7 @@ dialog::backdrop {
 .plotSvg .tick,
 .plotSvg .axisName {
   fill: var(--sub);
-  font-size: 11px;
+  font-size: 13px;
 }
 .plotSvg .axisName {
   font-weight: 600;
@@ -2676,11 +2652,11 @@ dialog::backdrop {
 .wbFindings h2,
 .wbPlan h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
 }
 .wbFindings header .muted,
 .wbPlan header .muted {
-  font-size: 12px;
+  font-size: 14px;
 }
 .wbFindings ol {
   list-style: none;
@@ -2716,7 +2692,7 @@ dialog::backdrop {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2727,7 +2703,7 @@ dialog::backdrop {
 }
 .finding .body small {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .finding .body b {
@@ -2735,7 +2711,7 @@ dialog::backdrop {
 }
 .finding p {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -2755,7 +2731,7 @@ dialog::backdrop {
 }
 .finding > button {
   height: 32px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .phases {
   display: grid;
@@ -2785,16 +2761,16 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 .phase h3 span {
   color: var(--sub);
   font-weight: 500;
-  font-size: 12px;
+  font-size: 14px;
 }
 .phase > p {
   margin: 4px 0 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .phase ul {
   list-style: none;
@@ -2815,7 +2791,7 @@ dialog::backdrop {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 13px;
+  font-size: 15px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -2828,7 +2804,7 @@ dialog::backdrop {
 }
 .phase li small {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 13px;
   padding-left: 23px;
 }
 .phase li.done label span {
@@ -2840,7 +2816,7 @@ dialog::backdrop {
   height: 26px;
   margin-left: 15px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--accent);
   gap: 4px;
 }
@@ -2849,7 +2825,7 @@ dialog::backdrop {
 }
 .phase .empty {
   color: var(--sub);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 @media (max-width: 1280px) {
   .wbHero {
@@ -2908,7 +2884,7 @@ dialog::backdrop {
   color: var(--sub);
   height: 40px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .viewTabs button[aria-selected="true"] {
   color: var(--accent);
@@ -2957,7 +2933,7 @@ dialog::backdrop {
   gap: 2px;
 }
 .directions .muted {
-  font-size: 12px;
+  font-size: 14px;
   word-break: keep-all;
 }
 .directions ul {
@@ -2976,7 +2952,7 @@ dialog::backdrop {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--raised);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   max-width: 100%;
 }
@@ -2990,7 +2966,7 @@ dialog::backdrop {
   width: auto;
   height: 30px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .swot {
   display: grid;
@@ -3036,10 +3012,10 @@ dialog::backdrop {
   gap: 8px;
   align-items: center;
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
 }
 .kind h2 b {
-  font-size: 12px;
+  font-size: 14px;
   padding: 0 8px;
   border-radius: 999px;
   background: var(--tint);
@@ -3047,7 +3023,7 @@ dialog::backdrop {
 }
 .kind header small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
 }
 .kind ul,
 .notes ul {
@@ -3067,14 +3043,14 @@ dialog::backdrop {
 .kind li b,
 .notes li b {
   display: block;
-  font-size: 14px;
+  font-size: 16px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 .kind li p,
 .notes li p {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--sub);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -3082,7 +3058,7 @@ dialog::backdrop {
 }
 .kind .empty {
   color: var(--sub);
-  font-size: 13px;
+  font-size: 15px;
   margin: 0;
 }
 .actionPlan {
@@ -3094,13 +3070,13 @@ dialog::backdrop {
   gap: 8px;
   align-items: center;
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
 }
 .actionPlan h2 svg {
   color: var(--accent);
 }
 .actionPlan header .muted {
-  font-size: 12px;
+  font-size: 14px;
 }
 .horizons {
   display: grid;
@@ -3123,7 +3099,7 @@ dialog::backdrop {
   align-content: start;
   gap: 2px;
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--accent);
 }
 .horizon.week h3 {
@@ -3138,7 +3114,7 @@ dialog::backdrop {
 .horizon h3 small {
   color: var(--sub);
   font-weight: 500;
-  font-size: 12px;
+  font-size: 14px;
   word-break: keep-all;
 }
 .horizon ol {
@@ -3155,7 +3131,7 @@ dialog::backdrop {
   background: var(--raised);
 }
 .horizon li b {
-  font-size: 14px;
+  font-size: 16px;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -3164,7 +3140,7 @@ dialog::backdrop {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 10px;
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .horizon dt {
   color: var(--sub);
@@ -3204,7 +3180,7 @@ dialog::backdrop {
 }
 @media (max-width: 600px) {
   .headline p {
-    font-size: 16px;
+    font-size: 18px;
   }
 }
 
@@ -3227,7 +3203,7 @@ dialog::backdrop {
   border-radius: var(--radius-sm);
   background: var(--panel);
   color: var(--sub);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   min-width: 0;
 }
@@ -3237,7 +3213,7 @@ dialog::backdrop {
 }
 .stepper small {
   font-weight: 400;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .stepper .dot {
   display: grid;
@@ -3248,7 +3224,7 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--raised);
   border: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 14px;
 }
 .stepper .dot svg {
   width: 15px;
@@ -3322,7 +3298,7 @@ dialog::backdrop {
 }
 .execDialog > footer {
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: 14px;
   border-top: 1px solid var(--line);
 }
 @media (max-width: 760px) {
@@ -3338,7 +3314,7 @@ dialog::backdrop {
   }
 }
 
-.basis{font-size:12px;color:var(--sub)}.basis>summary{cursor:pointer;width:max-content;font-weight:600}.basis>p{margin:6px 0 0}
+.basis{font-size:14px;color:var(--sub)}.basis>summary{cursor:pointer;width:max-content;font-weight:600}.basis>p{margin:6px 0 0}
 /* Aquarium: a quiet mini window in the sidebar. Same colours in both themes. */
 .tankSlot {
   margin-block: -8px; /* the menus are spaced wider than a mini window needs */
@@ -3442,7 +3418,7 @@ dialog::backdrop {
   padding: 0 10px;
   gap: 8px;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 14px;
 }
 .tankShow img {
   width: 20px;
@@ -3657,4 +3633,46 @@ dialog::backdrop {
   .itReport .trafficStats {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* ---- glass menu and deep-sea dark, the same in the four products ----
+   The bar paints its own light. Nothing is blurred: a backdrop blur is computed
+   again on every scroll and took a whole CPU core on a PC without a graphics card. */
+:root { --gflat: #dfe9fc; --gl: rgb(255 255 255 / 85%); --gpill: rgb(255 255 255 / 86%); --glift: 0 8px 26px rgb(20 40 80 / 12%); --gps: 0 3px 12px rgb(20 40 80 / 12%);
+  --gbar: linear-gradient(180deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 0) 60%), linear-gradient(90deg, color-mix(in srgb, var(--brand) 9%, #fbfcfe) 0, #f3f7fc 24%, #e9f6fc 50%, #e6effd 76%, #dfe9fc 100%);
+  --gside: linear-gradient(180deg, color-mix(in srgb, var(--brand) 9%, #fbfcfe) 0, #f1f6fd 26%, #f6f9fd 60%, #edf3fd 100%); }
+:root[data-theme="dark"] { --gflat: #1a3573; --gl: rgb(165 205 255 / 22%); --gpill: linear-gradient(180deg, rgb(150 195 255 / 30%), rgb(110 165 255 / 16%)); --glift: 0 6px 18px rgb(0 0 0 / 26%), 0 0 40px rgb(60 130 255 / 12%);
+  --gps: inset 0 1px 0 rgb(205 228 255 / 38%), inset 0 0 0 1px rgb(150 195 255 / 16%), 0 6px 18px rgb(20 80 200 / 32%);
+  --gbar: linear-gradient(180deg, rgb(165 205 255 / 10%), rgb(165 205 255 / 0) 55%), linear-gradient(90deg, color-mix(in srgb, var(--brand) 24%, #17233c) 0, #1b2c4a 22%, #14395a 48%, #17386f 74%, #1a3573 100%);
+  --gside: linear-gradient(180deg, color-mix(in srgb, var(--brand) 22%, #17233c) 0, #172a4a 20%, #111d35 60%, #142647 100%); }
+body { position: relative; }
+body::before { content: ""; position: absolute; inset: 0 0 auto; height: 230px; z-index: -1; pointer-events: none; opacity: .5; background:
+  radial-gradient(40% 100% at 12% 0, color-mix(in srgb, var(--brand) 42%, transparent), transparent 75%), radial-gradient(46% 110% at 86% 0, rgb(45 120 235 / 55%), transparent 75%), radial-gradient(36% 90% at 50% 0, rgb(88 210 240 / 45%), transparent 75%); }
+:root[data-theme="dark"] body::before { height: 700px; max-height: 100%; opacity: 1; background:
+  radial-gradient(560px 320px at 9% -40px, color-mix(in srgb, var(--brand) 34%, transparent), transparent 72%), radial-gradient(820px 460px at 88% -90px, rgb(45 115 255 / 52%), transparent 72%), radial-gradient(680px 340px at 48% -70px, rgb(40 190 230 / 34%), transparent 72%); }
+@media print { body::before { display: none; } }
+/* PDAS: the bar and the side menu float */
+.shell { grid-template-columns: calc(var(--railW) + 12px) minmax(0, 1fr); }
+.top { top: 12px; margin: 12px 16px 0; padding-inline: 14px; border: 1px solid var(--gl); border-radius: 18px; background: var(--gbar); background-color: var(--gflat); box-shadow: var(--glift); }
+.top button { height: 36px; }
+.rail { top: 12px; height: calc(100dvh - 24px); margin: 12px 0 12px 12px; border: 1px solid var(--gl); border-radius: 18px; background: var(--gside); background-color: var(--gflat); box-shadow: var(--glift); scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail .nav { height: 40px; }
+.rail .nav:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.rail .nav.current { background: var(--gpill); box-shadow: var(--gps); }
+.rail .nav.current svg { color: var(--brand); }
+@media (max-width: 800px) {
+  .top { top: 8px; margin: 8px 10px 0; padding: 0 9px; }
+  .shell.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+  .collapsed .rail { margin: 0; border: 0; }
+}
+/* A low window: closer rows, so the aquarium keeps its place. */
+@media (min-width: 981px) and (max-height: 1040px) {
+  .rail { gap: 12px; padding-bottom: 12px; }
+  .rail .nav { height: 36px; }
+}
+@media (min-width: 981px) and (max-height: 810px) {
+  .rail { gap: 10px; padding-bottom: 10px; }
+  .rail .nav { height: 35px; }
+  .rail .group { gap: 2px; }
 }

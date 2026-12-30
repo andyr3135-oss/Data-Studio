@@ -42,9 +42,9 @@ export function Chart({
     const scatter = ["correlation", "regression", "paired"].includes(s.method),
       traffic = s.method === "capacity",
       line = traffic || s.method === "onesample";
-    const axis = dark ? "#a8b2c5" : "#626e82",
-      split = dark ? "#303749" : "#e8ecf2",
-      primary = dark ? "#99adff" : "#4d5bea";
+    const axis = dark ? "#aab8d0" : "#5a5f68",
+      split = dark ? "#22304a" : "#e0e3e8",
+      primary = dark ? "#7db4ff" : "#1d5fc4";
     const xs = points.map((p) => Number(p[0])),
       a = Math.min(...xs),
       b = Math.max(...xs);
@@ -97,7 +97,7 @@ export function Chart({
       showSymbol: part.series.length < 30,
       symbolSize: 6,
       itemStyle: {
-        color: part.key === "tx" ? (dark ? "#53ceaf" : "#078871") : primary,
+        color: part.key === "tx" ? (dark ? "#5fd08a" : "#156838") : primary,
       },
       lineStyle: { type: part.key === "tx" ? "dashed" : "solid" },
       markLine:
@@ -120,7 +120,7 @@ export function Chart({
         ? { top: 28, left: 12, textStyle: { color: axis }, selectedMode: false }
         : undefined,
       animation: false,
-      backgroundColor: dark ? "#1c2230" : "#ffffff",
+      backgroundColor: dark ? "#162136" : "#ffffff",
       tooltip: {
         trigger: scatter ? "item" : "axis",
         renderMode: "richText",
