@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/readme/hero.png" alt="PDAS 대표 화면: 결론과 향후 계획 화면과 A4 분석 보고서 표지">
+  <img src="docs/screenshots/readme/hero.webp" alt="PDAS 대표 화면: 결론과 향후 계획 화면과 A4 분석 보고서 표지">
 </p>
 
 PDAS · Data Analysis Studio
@@ -9,13 +9,7 @@ PDAS · Data Analysis Studio
 
 통계를 몰라도 데이터에서 **무엇이 잘되고(강점), 무엇이 뒤처지는지(약점)**, 키울 기회와 주의할 위험을 읽고, 이번 주부터 다음 분기까지의 실행 계획을 목표 수치와 함께 받습니다. 모든 수치는 R 또는 Python이 이 PC에서 계산하고, 로컬 AI는 숫자 없이 해석 문장만 씁니다.
 
-![version](https://img.shields.io/badge/version-0.1.0-3b4fd8)
-![stage](https://img.shields.io/badge/stage-첫%20실행%20가능%20개발판-f59e0b)
-![React](https://img.shields.io/badge/React%2019-TypeScript-2f74c0)
-![FastAPI](https://img.shields.io/badge/FastAPI-SQLite-0e9f6e)
-![engines](https://img.shields.io/badge/engines-R%204%20%C2%B7%20Python%20SciPy-276dc3)
-![AI](https://img.shields.io/badge/local%20AI-Qwen2.5%201.5B%20(선택)-7c3aed)
-![i18n](https://img.shields.io/badge/한국어%20%2F%20English-Light%20%2F%20Dark-475569)
+`version 0.1.0` `첫 실행 가능 개발판` `React 19 TypeScript` `FastAPI SQLite` `engines R 4 · Python SciPy` `local AI Qwen2.5 1.5B (선택)` `한국어 / English Light / Dark`
 
 [한 번에 이어지는 흐름](#한-번에-이어지는-흐름) · [주요 기능](#주요-기능) · [아키텍처](#아키텍처) · [화면 갤러리](#화면-갤러리) · [보고서](#분석-보고서) · [검증 기록](#검증-기록) · [로드맵](#개발-진행도와-로드맵) · [빠른 시작](#빠른-시작)
 
@@ -23,7 +17,7 @@ PDAS · Data Analysis Studio
 
 **네 제품이 이어지는 흐름** · PLAC 감지 → PIOC 접수 → PTAC 처리 → PDAS 보고서
 
-<p align="center"><img src="https://raw.githubusercontent.com/andyr3135-oss/Portfolio-Data/main/docs/screenshots/four-products-demo.gif" alt="PLAC가 멈춘 웹 서비스를 찾아 PIOC에 접수하고, 담당자가 PTAC로 고친 뒤 PDAS 월간 보고서에 집계되는 시연"></p>
+<p align="center"><a href="https://raw.githubusercontent.com/andyr3135-oss/Portfolio-Data/main/docs/screenshots/four-products-demo.gif"><img src="docs/screenshots/readme/four-products-demo.webp" alt="PLAC가 멈춘 웹 서비스를 찾아 PIOC에 접수하고, 담당자가 PTAC로 고친 뒤 PDAS 월간 보고서에 집계되는 시연 (정지 그림, 누르면 재생)" width="640"></a><br>▶ 그림을 누르면 시연이 재생됩니다 (2.3MB)</p>
 
 격리한 시험 서버와 가상 데이터로 촬영했고 기다리는 시간은 줄였습니다.
 
@@ -33,7 +27,7 @@ PDAS · Data Analysis Studio
 > [!NOTE]
 > 장비 접속·자동 수집·외부 AI 전송을 하지 않습니다. 가져온 파일은 선택한 PC의 SQLite에만 저장되고, 서버는 루프백 주소와 실행 토큰으로만 열립니다.
 
-<p align="center"><img src="docs/screenshots/readme/conclusion.png" alt="결론과 향후 계획: 한 줄 결론, 진행 단계, 로컬 AI 요약, 판단 기준, 강점과 약점 카드"></p>
+<p align="center"><img src="docs/screenshots/readme/conclusion.webp" alt="결론과 향후 계획: 한 줄 결론, 진행 단계, 로컬 AI 요약, 판단 기준, 강점과 약점 카드"></p>
 
 한 번에 이어지는 흐름
 --------------------
@@ -59,13 +53,8 @@ flowchart LR
 <table>
   <tr><th>가져와서 바로 분석</th><th>진행 단계</th></tr>
   <tr>
-    <td><img src="docs/screenshots/readme/import.png" alt="파일 미리보기와 가져와서 바로 분석 버튼"></td>
-    <td><img src="docs/screenshots/readme/running.png" alt="데이터 확인, 통계 분석, AI 해석, 결론과 보고서 진행 단계"></td>
-  </tr>
-  <tr><th>기간별 실행 계획</th><th>다크 테마</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/readme/plan.png" alt="이번 주, 이번 달, 다음 분기, 정기 점검으로 나눈 실행 계획과 목표"></td>
-    <td><img src="docs/screenshots/readme/conclusion-dark.png" alt="다크 테마의 결론 화면"></td>
+    <td><img src="docs/screenshots/readme/import.webp" alt="파일 미리보기와 가져와서 바로 분석 버튼"></td>
+    <td><img src="docs/screenshots/readme/running.webp" alt="데이터 확인, 통계 분석, AI 해석, 결론과 보고서 진행 단계"></td>
   </tr>
 </table>
 
@@ -106,52 +95,7 @@ flowchart LR
 화면 갤러리
 ----------
 
-### 결론 · 데이터 점검 · 분석 작업대
-
-<table>
-  <tr><th>데이터 점검</th><th>분석 작업대</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/readme/check.png" alt="자료 준비 점수와 핵심 진단, 해결점"></td>
-    <td><img src="docs/screenshots/readme/bench.png" alt="R 재현 스크립트, 환경, 콘솔, 플롯 4분할 작업대"></td>
-  </tr>
-</table>
-
-### 자료 관리
-
-<table>
-  <tr><th>홈</th><th>데이터 가져오기</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/home.png" alt="홈 화면과 합성 예제"></td>
-    <td><img src="docs/screenshots/import.png" alt="수신·송신 열 인식과 미리보기"></td>
-  </tr>
-  <tr><th>데이터 편집</th><th>데이터 전처리</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/grid.png" alt="표 편집과 열 진단"></td>
-    <td><img src="docs/screenshots/prepare.png" alt="결측 처리와 변환 도구"></td>
-  </tr>
-</table>
-
-### 네트워크 회선 검토
-
-<table>
-  <tr><th>회선 용량 분석</th><th>양방향 피크와 추세</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/analysis.png" alt="회선 용량 점검 결과와 그래프"></td>
-    <td><img src="docs/screenshots/traffic.png" alt="수신·송신 피크와 추세"></td>
-  </tr>
-  <tr><th>경영진용 투자 검토</th><th>엔지니어용 증설 검토서</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/investment.png" alt="가상 견적 3건 비교"></td>
-    <td><img src="docs/screenshots/review.png" alt="증설 검토서와 가정"></td>
-  </tr>
-  <tr><th>월별 다회선 비교</th><th>중소기업 회선 계약 예제</th></tr>
-  <tr>
-    <td><img src="docs/screenshots/monthly.png" alt="합성 3회선 2개월 비교"></td>
-    <td><img src="docs/screenshots/contracts.png" alt="회선 계약 예제와 비용 차이"></td>
-  </tr>
-</table>
-
-모든 화면은 합성 자료와 임시 저장소로 촬영했습니다. `python -m scripts.readme_gallery`(결론·보고서)와 `python -m scripts.network_log_check`(나머지)로 다시 만들 수 있습니다. [화면 기록](docs/screenshots/README.md)
+화면 14장은 [PDAS 화면 모음](docs/SCREENS.md)에 따로 두었습니다. 실행 계획, 데이터 점검, 분석 작업대, 자료 관리, 네트워크 회선 검토 화면입니다.
 
 분석 보고서
 ----------
@@ -171,8 +115,8 @@ flowchart LR
 <table>
   <tr><th>보고서 미리보기</th><th>SWOT과 차트</th></tr>
   <tr>
-    <td><img src="docs/screenshots/readme/report.png" alt="앱 안의 보고서 미리보기와 표지, 핵심 요약"></td>
-    <td><img src="docs/screenshots/readme/report-swot.png" alt="기간 변화 차트와 강점·약점·기회·위험 분석"></td>
+    <td><img src="docs/screenshots/readme/report.webp" alt="앱 안의 보고서 미리보기와 표지, 핵심 요약"></td>
+    <td><img src="docs/screenshots/readme/report-swot.webp" alt="기간 변화 차트와 강점·약점·기회·위험 분석"></td>
   </tr>
 </table>
 
