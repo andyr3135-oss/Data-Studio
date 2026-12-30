@@ -32,15 +32,11 @@ PDAS · Data Analysis Studio
 한 번에 이어지는 흐름
 --------------------
 
-```mermaid
-flowchart LR
-    A["엑셀 · CSV<br/>미리보기와 열 확인"] -->|가져와서 바로 분석| B["통계 분석<br/>R 또는 Python"]
-    B --> C["AI 해석<br/>로컬 모델 · 숫자 없음"]
-    C --> D["결론과 실행 계획<br/>강점 · 약점 · 기회 · 위험"]
-    D --> E["분석 보고서<br/>A4 · HTML · PDF"]
-    B -.-> F["데이터 점검<br/>품질 · 해결점"]
-    B -.-> G["분석 작업대<br/>R 스크립트 · 콘솔 · 플롯"]
-```
+엑셀 파일 하나가 보고서가 될 때까지 누가 무엇을 하는지 나타낸 그림입니다. 누르면 크게 보입니다.
+
+<p align="center"><a href="docs/screenshots/readme/swimlane.webp"><img src="docs/screenshots/readme/swimlane.webp" alt="스윔레인: 엑셀 파일 하나가 사용자, PDAS, 계산과 해설 엔진을 오가며 가져오기, 통계 분석, AI 해석, 결론, 보고서 순서로 처리되고 원본과 계산 기록이 남는다"></a></p>
+
+통계 분석이 끝나면 데이터 점검(품질과 해결점)과 분석 작업대(R 스크립트, 콘솔, 플롯)도 볼 수 있습니다.
 
 | 단계 | 사용자가 하는 일 | Data Studio가 하는 일 |
 | --- | --- | --- |
